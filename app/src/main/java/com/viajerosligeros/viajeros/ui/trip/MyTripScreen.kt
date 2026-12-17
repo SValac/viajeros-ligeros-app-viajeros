@@ -309,7 +309,10 @@ private fun About(description: String) {
             Text("Sobre el viaje", style = MaterialTheme.typography.titleSmall)
             Text(
                 // The CRM's trip description is rich text (HTML from its editor).
-                remember(description) { AnnotatedString.fromHtml(description) },
+                remember(description) {
+                    // Trailing paragraphs from the editor would leave a blank line above "Leer menos".
+                    AnnotatedString.fromHtml(description).let { it.subSequence(0, it.text.trimEnd().length) }
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = if (expanded) Int.MAX_VALUE else 2,

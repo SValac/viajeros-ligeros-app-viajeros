@@ -104,6 +104,6 @@ data class TripMedia(
     /** Picture for the grid: the CRM's thumbnail, YouTube's own for a YouTube video, the photo itself otherwise. */
     val previewUrl: String?
         get() = thumbnailUrl
-            ?: youtubeId?.let { "https://img.youtube.com/vi/$it/hqdefault.jpg" }
+            ?: youtubeId?.let { "https://img.youtube.com/vi/$it/mqdefault.jpg" } // 16:9, hqdefault has black bars
             ?: publicUrl.takeIf { !isVideo }
 }
