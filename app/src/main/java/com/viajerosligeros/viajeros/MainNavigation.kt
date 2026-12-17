@@ -19,6 +19,7 @@ import com.viajerosligeros.viajeros.ui.access.AccessViewModel
 import com.viajerosligeros.viajeros.ui.access.NewCodeScreen
 import com.viajerosligeros.viajeros.ui.access.NewCodeViewModel
 import com.viajerosligeros.viajeros.ui.gallery.GalleryScreen
+import com.viajerosligeros.viajeros.ui.gallery.PhotoViewerScreen
 import com.viajerosligeros.viajeros.ui.included.IncludedScreen
 import com.viajerosligeros.viajeros.ui.itinerary.ItineraryScreen
 import com.viajerosligeros.viajeros.ui.trip.MyTripScreen
@@ -81,7 +82,8 @@ fun MainNavigation(repository: TripRepository) {
             }
             entry<Itinerary> { trip?.let { ItineraryScreen(it, back, sync, isRefreshing, session::refresh) } }
             entry<Included> { trip?.let { IncludedScreen(it, back) } }
-            entry<Gallery> { trip?.let { GalleryScreen(it, back) } }
+            entry<Gallery> { trip?.let { GalleryScreen(it, back, onOpen = { index -> backStack.add(PhotoViewer(index)) }) } }
+            entry<PhotoViewer> { key -> trip?.let { PhotoViewerScreen(it.media, key.index, onClose = back) } }
             entry<NewCode> {
                 trip?.let {
                     NewCodeScreen(

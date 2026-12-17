@@ -52,7 +52,7 @@ class MyTripScreenTest {
     fun tilesOpenTheirSections() {
         setContent()
         composeTestRule.onNodeWithText("Qué incluye").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Fotos").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Galería").performScrollTo().performClick()
         assertEquals(listOf(TripSection.Included, TripSection.Gallery), opened)
     }
 }

@@ -1,7 +1,5 @@
 package com.viajerosligeros.viajeros.ui.gallery
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,10 +27,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import coil3.compose.AsyncImage
 import com.viajerosligeros.viajeros.data.model.Trip
 import com.viajerosligeros.viajeros.data.model.TripMedia
@@ -40,18 +36,11 @@ import com.viajerosligeros.viajeros.theme.Navy900
 import com.viajerosligeros.viajeros.ui.components.BackTopBar
 import com.viajerosligeros.viajeros.ui.trip.photosLine
 
-/** The album is managed from the CRM; tapping a photo or video opens it in the phone's own viewer or YouTube. */
+/** The album is managed from the CRM; tapping a photo or video opens the viewer at that position. */
 @Composable
-fun GalleryScreen(trip: Trip, onBack: () -> Unit) {
-    val context = LocalContext.current
-    Scaffold(topBar = { BackTopBar("Fotos", onBack, subtitle = photosLine(trip).takeIf { trip.media.isNotEmpty() }) }) { padding ->
-        GalleryGrid(trip.media, Modifier.padding(padding)) { media ->
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, media.publicUrl.toUri()))
-            } catch (_: ActivityNotFoundException) {
-                // Nothing on the phone opens it; the tile just does nothing.
-            }
-        }
+fun GalleryScreen(trip: Trip, onBack: () -> Unit, onOpen: (index: Int) -> Unit) {
+    Scaffold(topBar = { BackTopBar("Galería", onBack, subtitle = photosLine(trip).takeIf { trip.media.isNotEmpty() }) }) { padding ->
+        GalleryGrid(trip.media, Modifier.padding(padding)) { media -> onOpen(trip.media.indexOf(media)) }
     }
 }
 
@@ -76,7 +65,7 @@ internal fun GalleryGrid(media: List<TripMedia>, modifier: Modifier = Modifier, 
             ) {
                 AsyncImage(
                     model = m.previewUrl,
-                    contentDescription = m.caption ?: if (m.isVideo) "Video del viaje" else "Foto del viaje",
+                    contentDescription = m.title ?: m.caption ?: if (m.isVideo) "Video del viaje" else "Foto del viaje",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -91,7 +80,7 @@ internal fun GalleryGrid(media: List<TripMedia>, modifier: Modifier = Modifier, 
 }
 
 /** Filled play triangle (Lucide's `play` is outlined; the design draws it solid). */
-private val PlayIcon: ImageVector by lazy {
+internal val PlayIcon: ImageVector by lazy {
     ImageVector.Builder("Play", 24.dp, 24.dp, 24f, 24f).apply {
         addPath(
             PathParser().parsePathString("M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z").toNodes(),

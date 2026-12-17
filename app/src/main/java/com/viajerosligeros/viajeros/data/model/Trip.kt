@@ -108,10 +108,15 @@ data class TripMedia(
     val thumbnailUrl: String? = null,
     /** "image" or "video". */
     val mediaType: String = "image",
+    /** Description, up to 2000 characters. */
     val caption: String? = null,
     /** "upload", "url" or "youtube". */
     val source: String = "upload",
     val youtubeId: String? = null,
+    /** Name of the trip stop where it was taken, e.g. "Morelia". */
+    val place: String? = null,
+    /** Point of interest, e.g. "Acueducto". */
+    val title: String? = null,
 ) {
     val isVideo: Boolean get() = mediaType == "video"
 
