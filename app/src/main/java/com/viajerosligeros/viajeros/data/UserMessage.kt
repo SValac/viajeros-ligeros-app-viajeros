@@ -21,4 +21,6 @@ private val ACCESS_ERRORS = mapOf(
     "code_revoked" to "Ese código ya no sirve, pide el nuevo.",
     "code_expired" to "El código venció: el viaje terminó.",
     "travel_not_eligible" to "El viaje aún no está disponible.",
+    // Not from the CRM: the new code opened a different trip (see TripRepository.replaceCode).
+    "other_travel" to "Ese código es de otro viaje. Revisa con tu coordinador.",
 )

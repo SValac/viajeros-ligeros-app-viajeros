@@ -32,7 +32,15 @@ data class Trip(
 
 /** What the app keeps on the phone: the trip plus the phone and code to refresh it. */
 @Serializable
-data class SavedTrip(val phone: String, val code: String, val trip: Trip)
+data class SavedTrip(
+    val phone: String,
+    val code: String,
+    val trip: Trip,
+    /** When the CRM last answered, in epoch milliseconds; null for trips saved before this was kept. */
+    val updatedAt: Long? = null,
+    /** The agency replaced the code: the trip stays, but it no longer updates until the new code is entered. */
+    val codeRevoked: Boolean = false,
+)
 
 @Serializable
 data class TripTravel(
@@ -82,6 +90,10 @@ data class TripActivity(
     val time: String? = null,
     /** "HH:mm" when the activity ends; optional, the RPC may not send it. */
     val endTime: String? = null,
+    /** When the coordinator started it in their app (ISO-8601 with zone); null until then. */
+    val startedAt: String? = null,
+    /** When the coordinator finished it; null until then. */
+    val finishedAt: String? = null,
     val location: String? = null,
     val mapLocation: MapLocation? = null,
 )

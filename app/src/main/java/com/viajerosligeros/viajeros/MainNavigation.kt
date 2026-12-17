@@ -16,6 +16,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.viajerosligeros.viajeros.data.TripRepository
 import com.viajerosligeros.viajeros.ui.access.AccessScreen
 import com.viajerosligeros.viajeros.ui.access.AccessViewModel
+import com.viajerosligeros.viajeros.ui.access.NewCodeScreen
+import com.viajerosligeros.viajeros.ui.access.NewCodeViewModel
 import com.viajerosligeros.viajeros.ui.gallery.GalleryScreen
 import com.viajerosligeros.viajeros.ui.included.IncludedScreen
 import com.viajerosligeros.viajeros.ui.itinerary.ItineraryScreen
@@ -26,9 +28,11 @@ import com.viajerosligeros.viajeros.ui.trip.TripSection
 fun MainNavigation(repository: TripRepository) {
     val session: SessionViewModel = viewModel { SessionViewModel(repository) }
     val trip by session.trip.collectAsStateWithLifecycle()
+    val sync by session.sync.collectAsStateWithLifecycle()
+    val isRefreshing by session.isRefreshing.collectAsStateWithLifecycle()
     LifecycleStartEffect(session) {
         session.onAppStart()
-        onStopOrDispose { }
+        onStopOrDispose { session.onAppStop() }
     }
 
     val rootScreen = if (trip == null) Access else MyTrip
@@ -57,20 +61,35 @@ fun MainNavigation(repository: TripRepository) {
             // The trip screens only exist while a trip is saved; for the frame after it is deleted they draw nothing.
             entry<MyTrip> {
                 trip?.let { t ->
-                    MyTripScreen(t, onOpenSection = { section ->
-                        backStack.add(
-                            when (section) {
-                                TripSection.Itinerary -> Itinerary
-                                TripSection.Included -> Included
-                                TripSection.Gallery -> Gallery
-                            },
-                        )
-                    })
+                    MyTripScreen(
+                        t,
+                        onOpenSection = { section ->
+                            backStack.add(
+                                when (section) {
+                                    TripSection.Itinerary -> Itinerary
+                                    TripSection.Included -> Included
+                                    TripSection.Gallery -> Gallery
+                                },
+                            )
+                        },
+                        sync = sync,
+                        isRefreshing = isRefreshing,
+                        onRefresh = session::refresh,
+                        onNewCode = { backStack.add(NewCode) },
+                    )
                 }
             }
-            entry<Itinerary> { trip?.let { ItineraryScreen(it, back) } }
+            entry<Itinerary> { trip?.let { ItineraryScreen(it, back, sync, isRefreshing, session::refresh) } }
             entry<Included> { trip?.let { IncludedScreen(it, back) } }
             entry<Gallery> { trip?.let { GalleryScreen(it, back) } }
+            entry<NewCode> {
+                trip?.let {
+                    NewCodeScreen(
+                        viewModel { NewCodeViewModel(repository) }, it.travel.label, sync.phone.orEmpty(), onDone = back,
+                        modifier = Modifier.imePadding(),
+                    )
+                }
+            }
         },
     )
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.sp
 import com.viajerosligeros.viajeros.data.model.TripActivity
 import kotlinx.coroutines.delay
 import java.util.Calendar
+import java.util.TimeZone
 
 /*
  * Where the trip is right now. Times are wall-clock minutes (day number * 1440 + minutes of the day), the same plain
@@ -52,23 +53,30 @@ fun rememberNowMinute(): Long {
 }
 
 /**
- * Current activity: the last one that has started, until its end time or, without one, until the next starts.
- * Next: the first that has not started, on any day. Activities without a time are left out of both.
+ * Current and next activity. The coordinator's marks decide: "now" is the one they started and have not finished,
+ * "next" the first one left that they have not started. Times move during a trip, so a finished activity moves the
+ * traveler on even if the schedule says otherwise. Until the coordinator marks anything, the schedule decides: the
+ * last activity that has started is current, until its end time or until the next starts. Activities without a time
+ * only count once the coordinator marks them.
  */
 data class ItineraryNow(
     val current: TripActivity? = null,
+    /** When the current one started: the coordinator's mark, or else its planned time. */
+    val currentStart: Long? = null,
     val currentEnd: Long? = null,
     val next: TripActivity? = null,
+    /** Planned start of the next one. */
     val nextStart: Long? = null,
+    val byCoordinator: Boolean = false,
+    val pastIds: Set<String> = emptySet(),
 ) {
     val isEmpty: Boolean get() = current == null && next == null
 
-    /** Started and not current: shown dimmed. */
-    fun isPast(a: TripActivity, start: Long?, now: Long): Boolean =
-        a.id != current?.id && (startMinute(a, start) ?: Long.MAX_VALUE) <= now
+    /** Done or left behind: shown dimmed. */
+    fun isPast(a: TripActivity): Boolean = a.id in pastIds
 }
 
-/** Wall-clock minute an activity starts; null without trip start or time. */
+/** Wall-clock minute an activity is planned to start; null without trip start or time. */
 internal fun startMinute(a: TripActivity, start: Long?): Long? {
     val minutes = minutesOfDay(a.time) ?: return null
     return ((start ?: return null) + a.day - 1) * DAY_MIN + minutes
@@ -81,14 +89,73 @@ private fun endMinute(a: TripActivity, begins: Long): Long? {
     return if (sameDay > begins) sameDay else sameDay + DAY_MIN
 }
 
-fun itineraryNow(activities: List<TripActivity>, start: Long?, now: Long): ItineraryNow {
+fun itineraryNow(
+    activities: List<TripActivity>,
+    start: Long?,
+    now: Long,
+    zone: TimeZone = TimeZone.getDefault(),
+): ItineraryNow =
+    if (activities.any { it.startedAt != null || it.finishedAt != null }) byCoordinator(activities, start, zone)
+    else bySchedule(activities, start, now)
+
+private fun byCoordinator(activities: List<TripActivity>, start: Long?, zone: TimeZone): ItineraryNow {
+    val ordered = activities.sortedWith(compareBy<TripActivity> { it.day }.thenBy(nullsLast()) { minutesOfDay(it.time) })
+    val current = ordered.filter { it.startedAt != null && it.finishedAt == null }
+        .maxByOrNull { markMinute(it.startedAt, zone) ?: Long.MIN_VALUE }
+    val next = ordered.firstOrNull { it.finishedAt == null && it.startedAt == null && it.id != current?.id }
+    // Everything before the current (or next) one is behind, marked or not; with neither left, the whole trip is.
+    val anchor = ordered.indexOf(current ?: next).takeIf { it >= 0 } ?: ordered.size
+    val past = ordered.filterIndexed { i, a -> i < anchor || a.finishedAt != null }.map { it.id }.toSet() - setOfNotNull(current?.id)
+    return ItineraryNow(
+        current = current,
+        currentStart = current?.let { markMinute(it.startedAt, zone) ?: startMinute(it, start) },
+        next = next,
+        nextStart = next?.let { startMinute(it, start) },
+        byCoordinator = true,
+        pastIds = past,
+    )
+}
+
+private fun bySchedule(activities: List<TripActivity>, start: Long?, now: Long): ItineraryNow {
     val timed = activities.mapNotNull { a -> startMinute(a, start)?.let { a to it } }.sortedBy { it.second }
     val started = timed.lastOrNull { it.second <= now }
     val upcoming = timed.firstOrNull { it.second > now }
     val end = started?.let { endMinute(it.first, it.second) }
     val current = started?.takeIf { end == null || now < end }
-    return ItineraryNow(current?.first, end.takeIf { current != null }, upcoming?.first, upcoming?.second)
+    val past = timed.filter { it.second <= now && it.first.id != current?.first?.id }.map { it.first.id }.toSet()
+    return ItineraryNow(current?.first, current?.second, end.takeIf { current != null }, upcoming?.first, upcoming?.second, pastIds = past)
 }
+
+private val ISO = Regex("""(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}(?::?\d{2})?)?""")
+
+/**
+ * A coordinator mark (ISO-8601 with zone, as Postgres sends timestamptz) as a wall-clock minute in [zone], the
+ * phone's own; null when it does not parse. Without a zone it is taken as UTC.
+ */
+internal fun markMinute(iso: String?, zone: TimeZone = TimeZone.getDefault()): Long? {
+    val m = ISO.matchEntire(iso?.trim() ?: return null) ?: return null
+    val (y, mo, d, h, mi) = m.destructured
+    val sec = m.groupValues[6].toIntOrNull() ?: 0
+    val offset = m.groupValues[7].let { z ->
+        if (z.isEmpty() || z == "Z") 0
+        else {
+            val digits = z.drop(1).replace(":", "")
+            val minutes = digits.take(2).toInt() * 60 + (digits.drop(2).toIntOrNull() ?: 0)
+            if (z[0] == '-') -minutes else minutes
+        }
+    }
+    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        clear()
+        set(y.toInt(), mo.toInt() - 1, d.toInt(), h.toInt(), mi.toInt(), sec)
+    }.timeInMillis - offset * 60_000L
+    val local = Calendar.getInstance(zone).apply { timeInMillis = utc }
+    val day = dayOf("%04d-%02d-%02d".format(local.get(Calendar.YEAR), local.get(Calendar.MONTH) + 1, local.get(Calendar.DAY_OF_MONTH)))!!
+    return day * DAY_MIN + local.get(Calendar.HOUR_OF_DAY) * 60 + local.get(Calendar.MINUTE)
+}
+
+/** Local "HH:mm" of an epoch-milliseconds instant, for "Actualizado 21:40". */
+fun clockOfInstant(epochMs: Long): String =
+    Calendar.getInstance().apply { timeInMillis = epochMs }.let { "%02d:%02d".format(it.get(Calendar.HOUR_OF_DAY), it.get(Calendar.MINUTE)) }
 
 /** "En 45 min", "En 2 h", "En 2 h 10 min"; null past 12 hours, where the date says more. */
 fun untilLabel(now: Long, at: Long): String? {
