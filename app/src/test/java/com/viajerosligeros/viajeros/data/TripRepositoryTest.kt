@@ -1,0 +1,72 @@
+package com.viajerosligeros.viajeros.data
+
+import com.viajerosligeros.viajeros.data.model.SavedTrip
+import com.viajerosligeros.viajeros.ui.components.dayOf
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import java.io.IOException
+
+class TripRepositoryTest {
+    private val returnDay = dayOf(sampleTrip.travel.endDate)!!
+
+    @Test
+    fun startsWithTheSavedTrip() {
+        val repo = DefaultTripRepository(FakeTripStore(SavedTrip("3125550148", "MX4K7Q", sampleTrip)), FakeTripRemote())
+        assertEquals(sampleTrip, repo.trip.value)
+    }
+
+    @Test
+    fun redeemSavesTheTripWithPhoneAndCode() = runTest {
+        val store = FakeTripStore()
+        val repo = DefaultTripRepository(store, FakeTripRemote())
+        repo.redeem("3125550148", "MX4K7Q")
+        assertEquals(sampleTrip, repo.trip.value)
+        assertEquals(SavedTrip("3125550148", "MX4K7Q", sampleTrip), store.saved)
+    }
+
+    @Test
+    fun refusedCodeSavesNothing() = runTest {
+        val store = FakeTripStore()
+        val repo = DefaultTripRepository(store, FakeTripRemote(error = TripAccessException("invalid_code")))
+        assertThrows(TripAccessException::class.java) { kotlinx.coroutines.runBlocking { repo.redeem("3125550148", "AAAAAA") } }
+        assertNull(repo.trip.value)
+        assertNull(store.saved)
+    }
+
+    @Test
+    fun refreshUsesTheSavedCodeAndKeepsTheTripWhenOffline() = runTest {
+        val remote = FakeTripRemote()
+        val repo = DefaultTripRepository(FakeTripStore(SavedTrip("3125550148", "MX4K7Q", sampleTrip)), remote)
+        val changed = sampleTrip.copy(activities = emptyList())
+        remote.trip = changed
+        repo.refresh()
+        assertEquals(listOf("3125550148" to "MX4K7Q"), remote.calls)
+        assertEquals(changed, repo.trip.value)
+
+        remote.error = IOException()
+        assertThrows(IOException::class.java) { kotlinx.coroutines.runBlocking { repo.refresh() } }
+        assertEquals(changed, repo.trip.value)
+    }
+
+    @Test
+    fun refreshWithoutTripCallsNothing() = runTest {
+        val remote = FakeTripRemote()
+        DefaultTripRepository(FakeTripStore(), remote).refresh()
+        assertEquals(emptyList<Pair<String, String>>(), remote.calls)
+    }
+
+    @Test
+    fun tripStaysOnReturnDayAndGoesTheDayAfter() {
+        val store = FakeTripStore(SavedTrip("3125550148", "MX4K7Q", sampleTrip))
+        val repo = DefaultTripRepository(store, FakeTripRemote())
+        repo.clearIfOver(returnDay)
+        assertEquals(sampleTrip, repo.trip.value)
+
+        repo.clearIfOver(returnDay + 1)
+        assertNull(repo.trip.value)
+        assertNull(store.saved)
+    }
+}

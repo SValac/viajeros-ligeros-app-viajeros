@@ -1,0 +1,330 @@
+package com.viajerosligeros.viajeros.ui.trip
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.viajerosligeros.viajeros.data.model.Trip
+import com.viajerosligeros.viajeros.data.model.TripTravel
+import com.viajerosligeros.viajeros.data.sampleTrip
+import com.viajerosligeros.viajeros.theme.Navy900
+import com.viajerosligeros.viajeros.theme.Navy950
+import com.viajerosligeros.viajeros.theme.Sea100
+import com.viajerosligeros.viajeros.theme.ViajerosLigerosTheme
+import com.viajerosligeros.viajeros.ui.components.LightStatusBarIcons
+import com.viajerosligeros.viajeros.ui.components.LucideIcons
+import com.viajerosligeros.viajeros.ui.components.TravelCover
+import com.viajerosligeros.viajeros.ui.components.count
+import com.viajerosligeros.viajeros.ui.components.dayOf
+import com.viajerosligeros.viajeros.ui.components.daysLabel
+import com.viajerosligeros.viajeros.ui.components.departureLabel
+import com.viajerosligeros.viajeros.ui.components.today
+import com.viajerosligeros.viajeros.ui.components.tripDays
+import com.viajerosligeros.viajeros.ui.components.weekdayDate
+
+enum class TripSection(val title: String) { Itinerary("Itinerario"), Included("Qué incluye"), Gallery("Fotos") }
+
+/** The app's home: the saved trip. There is no way out on purpose; the trip goes away the day after the return. */
+@Composable
+fun MyTripScreen(trip: Trip, onOpenSection: (TripSection) -> Unit, modifier: Modifier = Modifier, today: Long = today()) {
+    LightStatusBarIcons()
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Hero(trip.travel, today)
+        // The sheet slides 24dp over the photo; offset moves it without changing the layout size.
+        Column(
+            Modifier
+                .offset(y = (-24).dp)
+                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .background(MaterialTheme.colorScheme.background)
+                .padding(16.dp)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Facts(trip.travel)
+            YourPlace(trip)
+            // IntrinsicSize.Min gives both tiles the height of the taller one.
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SectionTile(
+                    TripSection.Itinerary, LucideIcons.Calendar,
+                    if (trip.activities.isEmpty()) "Sin actividades" else count(trip.activities.size, "actividad", "actividades"),
+                    onOpenSection,
+                )
+                SectionTile(TripSection.Included, LucideIcons.SquareCheck, servicesLine(trip), onOpenSection)
+            }
+            PhotosTile(trip) { onOpenSection(TripSection.Gallery) }
+            trip.travel.description?.takeIf { it.isNotBlank() }?.let { About(it) }
+        }
+    }
+}
+
+internal fun servicesLine(trip: Trip): String {
+    val included = trip.services.count { it.included }
+    val excluded = trip.services.size - included
+    return when {
+        trip.services.isEmpty() -> "Sin servicios"
+        excluded == 0 -> count(included, "incluido", "incluidos")
+        else -> "${count(included, "incluido", "incluidos")} · $excluded no"
+    }
+}
+
+internal fun photosLine(trip: Trip): String {
+    val media = trip.media
+    return when {
+        media.isEmpty() -> "Aún no hay fotos"
+        media.any { it.isVideo } -> "${media.size} fotos y videos"
+        else -> count(media.size, "foto", "fotos")
+    }
+}
+
+private fun statusLabel(status: String) = when (status) {
+    "published" -> "Próximo viaje"
+    "in_progress" -> "En curso"
+    "completed" -> "Terminado"
+    else -> null
+}
+
+@Composable
+private fun Hero(travel: TripTravel, today: Long) {
+    val start = dayOf(travel.startDate)
+    val end = dayOf(travel.endDate)
+    Box(Modifier.fillMaxWidth().height(280.dp).background(Navy900)) {
+        TravelCover(travel.imageUrl, Modifier.fillMaxSize(), iconSize = 48)
+        // Dark at the top for the status bar and at the bottom for the title, clear in the middle.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to Navy950.copy(alpha = 0.45f), 0.26f to Color.Transparent,
+                    0.42f to Color.Transparent, 1f to Navy950.copy(alpha = 0.82f),
+                ),
+            ),
+        )
+        statusLabel(travel.status)?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .padding(start = 16.dp, top = 18.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(999.dp))
+                    .padding(horizontal = 11.dp, vertical = 5.dp),
+            )
+        }
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 20.dp, bottom = 40.dp)) {
+            if (start != null) {
+                val total = tripDays(start, end)
+                val moment = if (travel.status == "in_progress") {
+                    "Día ${(today - start + 1).toInt().coerceIn(1, total)} de $total"
+                } else {
+                    departureLabel(today, start)
+                }
+                Text(
+                    listOfNotNull(moment, "${daysLabel(total)} de viaje").joinToString(" · "),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White.copy(alpha = 0.92f),
+                )
+            }
+            Text(travel.label, style = MaterialTheme.typography.headlineSmall, color = Color.White, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+}
+
+@Composable
+private fun WhiteCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    val shape = RoundedCornerShape(16.dp)
+    if (onClick != null) Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors) { content() }
+    else Card(modifier = modifier, shape = shape, colors = colors) { content() }
+}
+
+@Composable
+private fun Facts(travel: TripTravel) {
+    val facts = listOfNotNull(
+        dayOf(travel.startDate)?.let { "Salida" to weekdayDate(it) },
+        dayOf(travel.endDate)?.let { "Regreso" to weekdayDate(it) },
+        // Often the trip's name already says where it goes; then the title is enough.
+        travel.destination?.takeIf { it.isNotBlank() && !travel.label.contains(it, ignoreCase = true) }?.let { "Destino" to it },
+    )
+    if (facts.isEmpty()) return
+    WhiteCard {
+        // IntrinsicSize.Min lets the dividers stretch to the tallest fact.
+        Row(Modifier.height(IntrinsicSize.Min)) {
+            facts.forEachIndexed { i, (label, value) ->
+                if (i > 0) VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Column(Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 12.dp)) {
+                    Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        value, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun YourPlace(trip: Trip) {
+    val traveler = trip.traveler
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    WhiteCard {
+        Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                Modifier.size(72.dp).background(Navy900, RoundedCornerShape(14.dp)),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text("ASIENTO", style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp), color = Sea100)
+                Text(traveler.seat?.toString() ?: "—", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column {
+                    Text("Hola, ${traveler.fullName}", style = MaterialTheme.typography.bodySmall, color = muted)
+                    if (traveler.isRepresentative) {
+                        Text(
+                            "Representante de tu grupo",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
+                traveler.boardingPoint?.takeIf { it.isNotBlank() }?.let {
+                    Column {
+                        Text("Subes en", style = MaterialTheme.typography.bodySmall, color = muted)
+                        Text(it, style = MaterialTheme.typography.titleSmall)
+                    }
+                }
+                trip.bus?.let { bus ->
+                    Column {
+                        Text("Autobús", style = MaterialTheme.typography.bodySmall, color = muted)
+                        // The CRM's model often names the size already ("Turismo 45 asientos"), so no seat count here.
+                        Text(bus.title, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconBadge(icon: ImageVector) {
+    Box(
+        Modifier.size(36.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+private fun RowScope.SectionTile(section: TripSection, icon: ImageVector, detail: String, onOpen: (TripSection) -> Unit) {
+    WhiteCard(Modifier.weight(1f).fillMaxHeight(), onClick = { onOpen(section) }) {
+        Column(Modifier.fillMaxHeight().heightIn(min = 104.dp).padding(14.dp)) {
+            IconBadge(icon)
+            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.weight(1f))
+            Text(section.title, style = MaterialTheme.typography.titleSmall)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun PhotosTile(trip: Trip, onClick: () -> Unit) {
+    WhiteCard(onClick = onClick) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(LucideIcons.Image)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(TripSection.Gallery.title, style = MaterialTheme.typography.titleSmall)
+                Text(photosLine(trip), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            val urls = trip.media.mapNotNull { it.previewUrl }.take(3)
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                urls.forEachIndexed { i, url ->
+                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))) {
+                        AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                        val more = trip.media.size - urls.size
+                        if (i == urls.lastIndex && more > 0) {
+                            Box(Modifier.fillMaxSize().background(Navy900.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+                                Text("+$more", style = MaterialTheme.typography.labelLarge, color = Color.White)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun About(description: String) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    WhiteCard {
+        Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 4.dp)) {
+            Text("Sobre el viaje", style = MaterialTheme.typography.titleSmall)
+            Text(
+                // The CRM's trip description is rich text (HTML from its editor).
+                remember(description) { AnnotatedString.fromHtml(description) },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = if (expanded) Int.MAX_VALUE else 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.offset(x = (-12).dp)) {
+                Text(if (expanded) "Leer menos" else "Leer más")
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+private fun MyTripPreview() {
+    ViajerosLigerosTheme { MyTripScreen(sampleTrip, onOpenSection = {}, today = dayOf("2026-12-16")!!) }
+}

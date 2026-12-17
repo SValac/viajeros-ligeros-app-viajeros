@@ -1,0 +1,65 @@
+package com.viajerosligeros.viajeros.ui.components
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.dp
+
+/**
+ * Icons drawn from Lucide (https://lucide.dev, ISC license), the same set the CRM and the coordinator app use.
+ * The Compose port of Lucide weighs ~5 MB, so only the icons the app needs live here.
+ * To add one, copy its SVG paths from lucide.dev (convert `<circle>` to an arc path).
+ */
+object LucideIcons {
+    private fun icon(name: String, vararg paths: String): ImageVector =
+        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
+            paths.forEach { d ->
+                addPath(
+                    PathParser().parsePathString(d).toNodes(),
+                    stroke = SolidColor(Color.Black), strokeLineWidth = 2f,
+                    strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+                )
+            }
+        }.build()
+
+    val Calendar: ImageVector by lazy {
+        icon("Calendar", "M8 2v4", "M16 2v4", "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M3 10h18")
+    }
+
+    val MapPin: ImageVector by lazy {
+        icon(
+            "MapPin",
+            "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",
+            "M9 10a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+        )
+    }
+
+    val Image: ImageVector by lazy {
+        icon(
+            "Image",
+            "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+            "M7 9a2 2 0 1 0 4 0a2 2 0 1 0-4 0",
+            "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",
+        )
+    }
+
+    /** `square-check-big`, for "Qué incluye". */
+    val SquareCheck: ImageVector by lazy {
+        icon("SquareCheck", "M21 10.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.5", "m9 11 3 3L22 4")
+    }
+
+    val Check: ImageVector by lazy { icon("Check", "M20 6 9 17l-5-5") }
+
+    val X: ImageVector by lazy { icon("X", "M18 6 6 18", "m6 6 12 12") }
+
+    val CircleAlert: ImageVector by lazy {
+        icon("CircleAlert", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0", "M12 8v4", "M12 16h.01")
+    }
+
+    val ChevronLeft: ImageVector by lazy { icon("ChevronLeft", "m15 18-6-6 6-6") }
+
+    val Mountain: ImageVector by lazy { icon("Mountain", "m8 3 4 8 5-5 5 15H2L8 3z") }
+}
