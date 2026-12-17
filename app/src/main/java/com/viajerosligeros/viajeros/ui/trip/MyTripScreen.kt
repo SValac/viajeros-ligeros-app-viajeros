@@ -24,11 +24,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,11 +48,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.viajerosligeros.viajeros.data.TripSync
 import com.viajerosligeros.viajeros.data.model.Trip
 import com.viajerosligeros.viajeros.data.model.TripActivity
 import com.viajerosligeros.viajeros.data.model.TripTravel
@@ -64,13 +68,13 @@ import com.viajerosligeros.viajeros.ui.components.LightStatusBarIcons
 import com.viajerosligeros.viajeros.ui.components.LucideIcons
 import com.viajerosligeros.viajeros.ui.components.TravelCover
 import com.viajerosligeros.viajeros.ui.components.clockLabel
+import com.viajerosligeros.viajeros.ui.components.clockOfInstant
 import com.viajerosligeros.viajeros.ui.components.count
 import com.viajerosligeros.viajeros.ui.components.dayOf
 import com.viajerosligeros.viajeros.ui.components.daysLabel
 import com.viajerosligeros.viajeros.ui.components.departureLabel
 import com.viajerosligeros.viajeros.ui.components.itineraryNow
 import com.viajerosligeros.viajeros.ui.components.rememberNowMinute
-import com.viajerosligeros.viajeros.ui.components.startMinute
 import com.viajerosligeros.viajeros.ui.components.today
 import com.viajerosligeros.viajeros.ui.components.tripDays
 import com.viajerosligeros.viajeros.ui.components.untilLabel
@@ -79,42 +83,59 @@ import com.viajerosligeros.viajeros.ui.components.weekdayDate
 enum class TripSection(val title: String) { Itinerary("Itinerario"), Included("Qué incluye"), Gallery("Fotos") }
 
 /** The app's home: the saved trip. There is no way out on purpose; the trip goes away the day after the return. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyTripScreen(
     trip: Trip,
     onOpenSection: (TripSection) -> Unit,
     modifier: Modifier = Modifier,
+    sync: TripSync = TripSync(),
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    onNewCode: () -> Unit = {},
     today: Long = today(),
     now: Long = rememberNowMinute(),
 ) {
     LightStatusBarIcons()
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Hero(trip.travel, today)
-        // The sheet slides 24dp over the photo; offset moves it without changing the layout size.
-        Column(
-            Modifier
-                .offset(y = (-24).dp)
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .background(MaterialTheme.colorScheme.background)
-                .padding(16.dp)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Facts(trip.travel)
-            YourPlace(trip)
-            NowCard(trip, now) { onOpenSection(TripSection.Itinerary) }
-            // IntrinsicSize.Min gives both tiles the height of the taller one.
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SectionTile(
-                    TripSection.Itinerary, LucideIcons.Calendar,
-                    if (trip.activities.isEmpty()) "Sin actividades" else count(trip.activities.size, "actividad", "actividades"),
-                    onOpenSection,
-                )
-                SectionTile(TripSection.Included, LucideIcons.SquareCheck, servicesLine(trip), onOpenSection)
+    PullToRefreshBox(isRefreshing, onRefresh, modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Hero(trip.travel, today)
+            // The sheet slides 24dp over the photo; offset moves it without changing the layout size.
+            Column(
+                Modifier
+                    .offset(y = (-24).dp)
+                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                    .background(MaterialTheme.colorScheme.background)
+                    .padding(16.dp)
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                sync.updatedAt?.let {
+                    Text(
+                        "Actualizado ${clockOfInstant(it)} · desliza hacia abajo para actualizar",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (sync.codeRevoked) RevokedCodeNote(onNewCode)
+                Facts(trip.travel)
+                YourPlace(trip)
+                NowCard(trip, now) { onOpenSection(TripSection.Itinerary) }
+                // IntrinsicSize.Min gives both tiles the height of the taller one.
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionTile(
+                        TripSection.Itinerary, LucideIcons.Calendar,
+                        if (trip.activities.isEmpty()) "Sin actividades" else count(trip.activities.size, "actividad", "actividades"),
+                        onOpenSection,
+                    )
+                    SectionTile(TripSection.Included, LucideIcons.SquareCheck, servicesLine(trip), onOpenSection)
+                }
+                trip.travel.description?.takeIf { it.isNotBlank() }?.let { About(it) }
+                // Photos matter least during the trip, so they go last.
+                PhotosTile(trip) { onOpenSection(TripSection.Gallery) }
             }
-            trip.travel.description?.takeIf { it.isNotBlank() }?.let { About(it) }
-            // Photos matter least during the trip, so they go last.
-            PhotosTile(trip) { onOpenSection(TripSection.Gallery) }
         }
     }
 }
@@ -268,14 +289,14 @@ private fun YourPlace(trip: Trip) {
     }
 }
 
-/** "Ahora" and "Sigue" from the itinerary; before the trip, its first activity. Hidden when nothing has a time. */
+/** "Ahora" and "Sigue" from the itinerary; before the trip, its first activity. Hidden when there is neither. */
 @Composable
 private fun NowCard(trip: Trip, now: Long, onOpen: () -> Unit) {
     val start = dayOf(trip.travel.startDate)
     val state = itineraryNow(trip.activities, start, now)
     if (state.isEmpty) return
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val tripDay = start?.let { (now / (24 * 60) - it + 1).toInt() }?.takeIf { it >= 1 }
+    val tripDay = start?.let { (now / DAY_MINUTES - it + 1).toInt() }?.takeIf { it >= 1 }
     WhiteCard(onClick = onOpen) {
         Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -287,23 +308,37 @@ private fun NowCard(trip: Trip, now: Long, onOpen: () -> Unit) {
                 Icon(LucideIcons.ChevronRight, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
             }
             state.current?.let { a ->
-                NowRow("Ahora", strong = true, a, startMinute(a, start)!!, state.currentEnd?.let { "Hasta las ${clockLabel(it)}" })
+                val detail = when {
+                    state.byCoordinator -> state.currentStart?.let { "Inició ${clockLabel(it)} · tu coordinador la marcó" }
+                    else -> state.currentEnd?.let { "Hasta las ${clockLabel(it)}" }
+                }
+                NowRow("Ahora", strong = true, a, state.currentStart, detail)
             }
             if (state.current != null && state.next != null) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             state.next?.let { a ->
-                val at = state.nextStart!!
-                NowRow("Sigue", strong = false, a, at, untilLabel(now, at) ?: weekdayDate(at / (24 * 60)))
+                val at = state.nextStart
+                val detail = when {
+                    at == null -> null
+                    // The coordinator sets the pace, so a countdown would promise too much: show the plan.
+                    state.byCoordinator -> if (at / DAY_MINUTES == now / DAY_MINUTES) "Planeada ${clockLabel(at)}"
+                        else "Planeada ${weekdayDate(at / DAY_MINUTES)} · ${clockLabel(at)}"
+                    else -> untilLabel(now, at) ?: weekdayDate(at / DAY_MINUTES)
+                }
+                NowRow("Sigue", strong = false, a, at, detail)
             }
         }
     }
 }
 
+private const val DAY_MINUTES = 24 * 60
+
 @Composable
-private fun NowRow(tag: String, strong: Boolean, a: TripActivity, at: Long, detail: String?) {
+private fun NowRow(tag: String, strong: Boolean, a: TripActivity, at: Long?, detail: String?) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            clockLabel(at), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+            at?.let(::clockLabel) ?: "Sin hora", style = MaterialTheme.typography.labelLarge,
+            color = if (at != null) MaterialTheme.colorScheme.primary else muted,
             modifier = Modifier.width(52.dp).padding(top = 22.dp),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -316,6 +351,31 @@ private fun NowRow(tag: String, strong: Boolean, a: TripActivity, at: Long, deta
                 }
             }
             detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = muted) }
+        }
+    }
+}
+
+/** The agency replaced the code: the saved trip still shows, but it no longer updates until the new one is entered. */
+@Composable
+private fun RevokedCodeNote(onNewCode: () -> Unit) {
+    val content = MaterialTheme.colorScheme.onErrorContainer
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(16.dp))
+            .padding(start = 14.dp, end = 14.dp, top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(LucideIcons.CircleAlert, contentDescription = null, tint = content, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Tu código del viaje cambió", style = MaterialTheme.typography.titleSmall, color = content)
+            Text(
+                "Ves lo último que se guardó. Para recibir cambios, pide el código nuevo a tu coordinador.",
+                style = MaterialTheme.typography.bodySmall, color = content, modifier = Modifier.padding(top = 2.dp),
+            )
+            TextButton(onClick = onNewCode, modifier = Modifier.offset(x = (-12).dp)) {
+                Text("Poner código nuevo", color = content)
+            }
         }
     }
 }

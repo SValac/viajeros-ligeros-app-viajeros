@@ -30,14 +30,26 @@ class SessionViewModelTest {
     @Test
     fun offlineStartKeepsTheSavedTrip() {
         remote.error = IOException()
-        SessionViewModel(repo).onAppStart(returnDay)
+        SessionViewModel(repo, today = { returnDay }).onAppStart()
         assertEquals(sampleTrip, repo.trip.value)
     }
 
     @Test
     fun startAfterTheReturnDayDeletesTheTripWithoutCallingTheCrm() {
-        SessionViewModel(repo).onAppStart(returnDay + 1)
+        SessionViewModel(repo, today = { returnDay + 1 }).onAppStart()
         assertNull(repo.trip.value)
         assertEquals(emptyList<Pair<String, String>>(), remote.calls)
+    }
+
+    @Test
+    fun theTripIsOnBetweenDepartureAndReturnOrWhenTheAgencySaysSo() {
+        val travel = sampleTrip.travel
+        val start = dayOf(travel.startDate)!!
+        assertEquals(false, isOn(travel, start - 1))
+        assertEquals(true, isOn(travel, start))
+        assertEquals(true, isOn(travel, returnDay))
+        assertEquals(false, isOn(travel, returnDay + 1))
+        assertEquals(true, isOn(travel.copy(status = "in_progress"), start - 1))
+        assertEquals(false, isOn(null, start))
     }
 }
