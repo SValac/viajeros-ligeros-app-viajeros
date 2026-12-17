@@ -50,8 +50,8 @@ UI changes start earlier: the screen's artboard in the design artifact "Viajeros
 
 ## Verified
 
-2026-12-17: preflight, launch with `monkey` and `screen.sh` on the phone (RFGYC1NL9NN): window title "VL Viajero DEV" confirmed, Mi viaje of Sierra Chincua listed. A full flow (navigation, themes, rotation, logcat) has not been run with this skill yet: update this section after the first one.
+2026-12-17: preflight, launch with `monkey` and `screen.sh` on the phone (RFGYC1NL9NN): window title "VL Viajero DEV" confirmed, Mi viaje of Sierra Chincua listed. 2026-12-17 (Avisos, PR feat/announcements): full flow on the phone with dev + local Supabase (notices inserted and deleted, permission screen and Android prompt, Avisos, urgent banner, itinerary link, light/dark, rotation, logcat) and with `qa` + stage for real pushes sent by the CRM session (notification, tag, tap opens Avisos). The notification shade shows the user's other notifications: never screenshot it, read it with `dumpsys notification` (see feature-map.md).
 
 ## Not covered yet
 
-Release builds and signing, the `qa`/`prod` flavors, deep links, the 1-minute refresh while a trip is in progress.
+Release builds and signing, the `prod` flavor, the 1-minute refresh while a trip is in progress.

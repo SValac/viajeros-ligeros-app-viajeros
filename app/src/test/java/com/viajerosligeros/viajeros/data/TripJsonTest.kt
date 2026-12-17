@@ -31,6 +31,29 @@ class TripJsonTest {
         assertEquals(false, trip.services.single().included)
         assertEquals("Morelia", trip.media.single().place)
         assertEquals("Acueducto", trip.media.single().title)
+        assertEquals(emptyList<Any>(), trip.announcements)
+        assertNull(trip.travel.timeZone)
+    }
+
+    @Test
+    fun readsAnnouncementsAndTheTripZone() {
+        val json = """
+            {"success":true,
+             "travel":{"id":"t","label":"Morelia","status":"in_progress","timeZone":"America/Mexico_City"},
+             "traveler":{"id":"p","firstName":"Ana"},
+             "announcements":[
+               {"id":"n2","kind":"meeting_point","priority":"urgent","title":"Caseta","body":"A las 13:30",
+                "activityId":"a3","authorName":null,"createdAt":"2026-12-18T17:50:00+00:00","editedAt":null},
+               {"id":"n1","kind":"general","priority":"normal","title":"Chamarra","body":"",
+                "activityId":null,"authorName":"Carlos","createdAt":"2026-12-18T02:40:00+00:00","editedAt":"2026-12-18T02:45:00+00:00"}]}
+        """.trimIndent()
+        val trip = tripJson.decodeFromString<RedeemResponse>(json).toTrip()
+        assertEquals("America/Mexico_City", trip.travel.timeZone)
+        assertEquals(listOf("n2", "n1"), trip.announcements.map { it.id })
+        assertEquals(true, trip.announcements[0].isUrgent)
+        assertNull(trip.announcements[0].authorName)
+        assertEquals("a3", trip.announcements[0].activityId)
+        assertEquals("2026-12-18T02:45:00+00:00", trip.announcements[1].editedAt)
     }
 
     @Test

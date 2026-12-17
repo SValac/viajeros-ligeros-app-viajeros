@@ -128,11 +128,8 @@ private fun bySchedule(activities: List<TripActivity>, start: Long?, now: Long):
 
 private val ISO = Regex("""(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}(?::?\d{2})?)?""")
 
-/**
- * A coordinator mark (ISO-8601 with zone, as Postgres sends timestamptz) as a wall-clock minute in [zone], the
- * phone's own; null when it does not parse. Without a zone it is taken as UTC.
- */
-internal fun markMinute(iso: String?, zone: TimeZone = TimeZone.getDefault()): Long? {
+/** An ISO-8601 instant (as Postgres sends timestamptz) in epoch milliseconds; without a zone it is UTC. Null when it does not parse. */
+fun epochMsOf(iso: String?): Long? {
     val m = ISO.matchEntire(iso?.trim() ?: return null) ?: return null
     val (y, mo, d, h, mi) = m.destructured
     val sec = m.groupValues[6].toIntOrNull() ?: 0
@@ -144,14 +141,21 @@ internal fun markMinute(iso: String?, zone: TimeZone = TimeZone.getDefault()): L
             if (z[0] == '-') -minutes else minutes
         }
     }
-    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+    return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
         clear()
         set(y.toInt(), mo.toInt() - 1, d.toInt(), h.toInt(), mi.toInt(), sec)
     }.timeInMillis - offset * 60_000L
-    val local = Calendar.getInstance(zone).apply { timeInMillis = utc }
+}
+
+/** An instant as a wall-clock minute in [zone]. */
+fun wallMinute(epochMs: Long, zone: TimeZone = TimeZone.getDefault()): Long {
+    val local = Calendar.getInstance(zone).apply { timeInMillis = epochMs }
     val day = dayOf("%04d-%02d-%02d".format(local.get(Calendar.YEAR), local.get(Calendar.MONTH) + 1, local.get(Calendar.DAY_OF_MONTH)))!!
     return day * DAY_MIN + local.get(Calendar.HOUR_OF_DAY) * 60 + local.get(Calendar.MINUTE)
 }
+
+/** A coordinator mark as a wall-clock minute in [zone], the phone's own; null when it does not parse. */
+internal fun markMinute(iso: String?, zone: TimeZone = TimeZone.getDefault()): Long? = epochMsOf(iso)?.let { wallMinute(it, zone) }
 
 /** Local "HH:mm" of an epoch-milliseconds instant, for "Actualizado 21:40". */
 fun clockOfInstant(epochMs: Long): String =

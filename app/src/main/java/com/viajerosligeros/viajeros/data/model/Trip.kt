@@ -18,6 +18,7 @@ data class RedeemResponse(
     val activities: List<TripActivity> = emptyList(),
     val services: List<TripService> = emptyList(),
     val media: List<TripMedia> = emptyList(),
+    val announcements: List<TripAnnouncement> = emptyList(),
 )
 
 @Serializable
@@ -28,6 +29,8 @@ data class Trip(
     val activities: List<TripActivity> = emptyList(),
     val services: List<TripService> = emptyList(),
     val media: List<TripMedia> = emptyList(),
+    /** The coordinator's notices, newest first (at most 50). Each answer brings the whole list, deleted ones gone. */
+    val announcements: List<TripAnnouncement> = emptyList(),
 )
 
 /** What the app keeps on the phone: the trip plus the phone and code to refresh it. */
@@ -53,6 +56,8 @@ data class TripTravel(
     val description: String? = null,
     val imageUrl: String? = null,
     val status: String = "",
+    /** IANA zone of the trip, e.g. "America/Mexico_City"; null in trips saved before the CRM sent it. */
+    val timeZone: String? = null,
 )
 
 @Serializable
@@ -125,4 +130,25 @@ data class TripMedia(
         get() = thumbnailUrl
             ?: youtubeId?.let { "https://img.youtube.com/vi/$it/mqdefault.jpg" } // 16:9, hqdefault has black bars
             ?: publicUrl.takeIf { !isVideo }
+}
+
+/** A notice from the coordinator or the agency's staff. */
+@Serializable
+data class TripAnnouncement(
+    val id: String,
+    /** "schedule_change", "meeting_point" or "general". */
+    val kind: String = "general",
+    /** "normal" or "urgent". */
+    val priority: String = "normal",
+    val title: String,
+    val body: String = "",
+    /** The itinerary activity it is about, if any. */
+    val activityId: String? = null,
+    /** Null when the agency's staff wrote it. */
+    val authorName: String? = null,
+    /** ISO-8601 with zone. */
+    val createdAt: String,
+    val editedAt: String? = null,
+) {
+    val isUrgent: Boolean get() = priority == "urgent"
 }

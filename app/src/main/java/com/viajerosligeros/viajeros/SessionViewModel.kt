@@ -27,6 +27,9 @@ class SessionViewModel(
 ) : ViewModel() {
     val trip: StateFlow<Trip?> = repository.trip
     val sync: StateFlow<TripSync> = repository.sync
+    val announcementsSeenAt: StateFlow<Long?> = repository.announcementsSeenAt
+
+    fun markAnnouncementsSeen() = repository.markAnnouncementsSeen()
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
