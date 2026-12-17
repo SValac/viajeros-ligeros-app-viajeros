@@ -3,6 +3,16 @@ package com.viajerosligeros.viajeros.ui.gallery
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -19,7 +29,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -64,30 +73,113 @@ import com.viajerosligeros.viajeros.ui.components.LucideIcons
 private const val MAX_ZOOM = 4f
 private const val DOUBLE_TAP_ZOOM = 2.5f
 
-/** Full-screen photos of the trip, swiped sideways; photos zoom in place, videos still open in YouTube. */
+/**
+ * Full-screen photos of the trip, swiped sideways; photos zoom in place, videos still open in YouTube.
+ * Place, title and description sit over the photo on a gradient; one tap hides or shows them with the top bar.
+ */
 @Composable
 fun PhotoViewerScreen(media: List<TripMedia>, startIndex: Int, onClose: () -> Unit) {
     if (media.isEmpty()) return
     val pager = rememberPagerState(startIndex.coerceIn(0, media.lastIndex)) { media.size }
+    var showChrome by rememberSaveable { mutableStateOf(true) }
+    // The page whose description is open: swiping to another page closes it, rotating keeps it.
+    var expandedPage by rememberSaveable { mutableStateOf<Int?>(null) }
+    val expanded = expandedPage == pager.currentPage
+    BackHandler(enabled = expanded) { expandedPage = null }
     LightStatusBarIcons()
-    Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(LucideIcons.X, contentDescription = "Cerrar", tint = Color.White) }
-            Text("${pager.currentPage + 1} de ${media.size}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        }
-        HorizontalPager(pager, Modifier.weight(1f).fillMaxWidth(), key = { media[it].id }) { page ->
+    val current = media[pager.currentPage.coerceIn(0, media.lastIndex)]
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        val toggleChrome = { showChrome = !showChrome }
+        HorizontalPager(pager, Modifier.fillMaxSize(), key = { media[it].id }) { page ->
             val m = media[page]
-            if (m.isVideo) VideoPage(m) else ZoomablePhoto(m, isCurrent = pager.settledPage == page)
+            if (m.isVideo) VideoPage(m, toggleChrome) else ZoomablePhoto(m, isCurrent = pager.settledPage == page, onTap = toggleChrome)
         }
-        val caption = media.getOrNull(pager.currentPage)?.caption
-        Box(Modifier.fillMaxWidth().heightIn(min = 96.dp).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 32.dp)) {
-            if (!caption.isNullOrBlank()) Text(caption, color = Color.White, style = MaterialTheme.typography.bodyMedium)
+        if (expanded) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.6f))
+                    .clickable(interactionSource = null, indication = null, onClickLabel = "Ver menos") { expandedPage = null },
+            )
+        }
+        if (showChrome) {
+            Row(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.55f), Color.Transparent)))
+                    .statusBarsPadding()
+                    .padding(start = 4.dp, end = 8.dp, top = 8.dp, bottom = 32.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onClose) { Icon(LucideIcons.X, contentDescription = "Cerrar", tint = Color.White) }
+                Text("${pager.currentPage + 1} de ${media.size}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            }
+            if (current.hasDetails) {
+                MediaDetails(
+                    current, expanded, onToggle = { expandedPage = if (expanded) null else pager.currentPage },
+                    Modifier.align(Alignment.BottomCenter).heightIn(max = maxHeight * 0.68f),
+                )
+            }
         }
     }
 }
 
+private val TripMedia.hasDetails: Boolean
+    get() = !place.isNullOrBlank() || !title.isNullOrBlank() || !caption.isNullOrBlank()
+
+/** Stop, title and description over the photo; the description shows two lines until "Ver más". */
 @Composable
-private fun ZoomablePhoto(media: TripMedia, isCurrent: Boolean) {
+private fun MediaDetails(media: TripMedia, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    var overflows by remember(media.id) { mutableStateOf(false) }
+    val fade = if (expanded) 0.18f else 0.45f
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(0f to Color.Transparent, fade to Color.Black.copy(alpha = 0.82f)))
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(start = 20.dp, end = 20.dp, top = if (expanded) 24.dp else 96.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        media.place?.takeIf { it.isNotBlank() }?.let { place ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(LucideIcons.MapPin, contentDescription = null, tint = DetailsMuted, modifier = Modifier.size(16.dp))
+                Text(place, color = DetailsMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        media.title?.takeIf { it.isNotBlank() }?.let {
+            Text(it, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, lineHeight = 24.sp)
+        }
+        media.caption?.takeIf { it.isNotBlank() }?.let { caption ->
+            Text(
+                caption,
+                color = Color(0xFFF2F5F7),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = if (expanded) Int.MAX_VALUE else 2,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
+            )
+            if (expanded || overflows) {
+                Text(
+                    if (expanded) "Ver menos" else "Ver más",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .heightIn(min = 36.dp)
+                        .clickable(role = Role.Button, onClick = onToggle)
+                        .wrapContentHeight(Alignment.CenterVertically),
+                )
+            }
+        }
+    }
+}
+
+private val DetailsMuted = Color(0xFFDBE6EC)
+
+@Composable
+private fun ZoomablePhoto(media: TripMedia, isCurrent: Boolean, onTap: () -> Unit) {
     var size by remember { mutableStateOf(IntSize.Zero) }
     // The photo's own size once loaded: with Fit it can be shorter or narrower than its box.
     var photoSize by remember { mutableStateOf(Size.Unspecified) }
@@ -101,7 +193,7 @@ private fun ZoomablePhoto(media: TripMedia, isCurrent: Boolean) {
             .clipToBounds()
             .onSizeChanged { size = it }
             .pointerInput(Unit) {
-                detectTapGestures(onDoubleTap = { tap ->
+                detectTapGestures(onTap = { onTap() }, onDoubleTap = { tap ->
                     if (scale > 1f) { scale = 1f; offset = Offset.Zero } else {
                         scale = DOUBLE_TAP_ZOOM
                         val center = Offset(size.width / 2f, size.height / 2f)
@@ -126,7 +218,7 @@ private fun ZoomablePhoto(media: TripMedia, isCurrent: Boolean) {
     ) {
         AsyncImage(
             model = media.publicUrl,
-            contentDescription = media.caption ?: "Foto del viaje",
+            contentDescription = media.title ?: media.caption ?: "Foto del viaje",
             contentScale = ContentScale.Fit,
             onSuccess = { photoSize = it.painter.intrinsicSize },
             modifier = Modifier.fillMaxSize().graphicsLayer {
@@ -140,25 +232,26 @@ private fun ZoomablePhoto(media: TripMedia, isCurrent: Boolean) {
 }
 
 @Composable
-private fun VideoPage(media: TripMedia) {
+private fun VideoPage(media: TripMedia, onTap: () -> Unit) {
     val context = LocalContext.current
-    Box(
-        Modifier.fillMaxSize().clickable(role = Role.Button, onClickLabel = "Ver video") {
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, media.publicUrl.toUri()))
-            } catch (_: ActivityNotFoundException) {
-                // Nothing on the phone plays it; the page just does nothing.
-            }
-        },
-        contentAlignment = Alignment.Center,
-    ) {
+    Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) }, contentAlignment = Alignment.Center) {
         AsyncImage(
             model = media.previewUrl,
-            contentDescription = media.caption ?: "Video del viaje",
+            contentDescription = media.title ?: media.caption ?: "Video del viaje",
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize(),
         )
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.clickable(role = Role.Button, onClickLabel = "Ver video") {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, media.publicUrl.toUri()))
+                } catch (_: ActivityNotFoundException) {
+                    // Nothing on the phone plays it; the button just does nothing.
+                }
+            },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Box(Modifier.size(72.dp).background(Navy900.copy(alpha = 0.72f), CircleShape), contentAlignment = Alignment.Center) {
                 Icon(PlayIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
             }

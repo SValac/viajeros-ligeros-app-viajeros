@@ -21,7 +21,7 @@ class TripJsonTest {
                             "mapLocation":{"lat":19.2,"lng":-103.7,"placeId":"x"}}],
              "services":[{"id":"s","name":"Desayunos","description":null,"included":false}],
              "media":[{"id":"m","publicUrl":"https://x/a.jpg","thumbnailUrl":null,"mediaType":"image","caption":null,
-                       "source":"upload","youtubeId":null}]}
+                       "source":"upload","youtubeId":null,"stopId":"st","place":"Morelia","title":"Acueducto"}]}
         """.trimIndent()
         val trip = tripJson.decodeFromString<RedeemResponse>(json).toTrip()
         assertEquals("Ana López", trip.traveler.fullName)
@@ -29,6 +29,8 @@ class TripJsonTest {
         assertEquals("05:30", trip.activities.single().time)
         assertEquals("x", trip.activities.single().mapLocation?.placeId)
         assertEquals(false, trip.services.single().included)
+        assertEquals("Morelia", trip.media.single().place)
+        assertEquals("Acueducto", trip.media.single().title)
     }
 
     @Test

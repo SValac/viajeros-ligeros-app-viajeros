@@ -80,7 +80,7 @@ import com.viajerosligeros.viajeros.ui.components.tripDays
 import com.viajerosligeros.viajeros.ui.components.untilLabel
 import com.viajerosligeros.viajeros.ui.components.weekdayDate
 
-enum class TripSection(val title: String) { Itinerary("Itinerario"), Included("Qué incluye"), Gallery("Fotos") }
+enum class TripSection(val title: String) { Itinerary("Itinerario"), Included("Qué incluye"), Gallery("Galería") }
 
 /** The app's home: the saved trip. There is no way out on purpose; the trip goes away the day after the return. */
 @OptIn(ExperimentalMaterial3Api::class)

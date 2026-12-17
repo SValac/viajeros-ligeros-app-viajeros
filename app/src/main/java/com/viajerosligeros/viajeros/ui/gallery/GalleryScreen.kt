@@ -39,7 +39,7 @@ import com.viajerosligeros.viajeros.ui.trip.photosLine
 /** The album is managed from the CRM; tapping a photo or video opens the viewer at that position. */
 @Composable
 fun GalleryScreen(trip: Trip, onBack: () -> Unit, onOpen: (index: Int) -> Unit) {
-    Scaffold(topBar = { BackTopBar("Fotos", onBack, subtitle = photosLine(trip).takeIf { trip.media.isNotEmpty() }) }) { padding ->
+    Scaffold(topBar = { BackTopBar("Galería", onBack, subtitle = photosLine(trip).takeIf { trip.media.isNotEmpty() }) }) { padding ->
         GalleryGrid(trip.media, Modifier.padding(padding)) { media -> onOpen(trip.media.indexOf(media)) }
     }
 }
@@ -65,7 +65,7 @@ internal fun GalleryGrid(media: List<TripMedia>, modifier: Modifier = Modifier, 
             ) {
                 AsyncImage(
                     model = m.previewUrl,
-                    contentDescription = m.caption ?: if (m.isVideo) "Video del viaje" else "Foto del viaje",
+                    contentDescription = m.title ?: m.caption ?: if (m.isVideo) "Video del viaje" else "Foto del viaje",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
