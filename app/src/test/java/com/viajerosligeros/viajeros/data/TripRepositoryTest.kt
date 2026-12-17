@@ -21,10 +21,10 @@ class TripRepositoryTest {
     @Test
     fun redeemSavesTheTripWithPhoneAndCode() = runTest {
         val store = FakeTripStore()
-        val repo = DefaultTripRepository(store, FakeTripRemote())
+        val repo = DefaultTripRepository(store, FakeTripRemote(), clock = { 500L })
         repo.redeem("3125550148", "MX4K7Q")
         assertEquals(sampleTrip, repo.trip.value)
-        assertEquals(SavedTrip("3125550148", "MX4K7Q", sampleTrip), store.saved)
+        assertEquals(SavedTrip("3125550148", "MX4K7Q", sampleTrip, updatedAt = 500L), store.saved)
     }
 
     @Test
@@ -68,5 +68,42 @@ class TripRepositoryTest {
         repo.clearIfOver(returnDay + 1)
         assertNull(repo.trip.value)
         assertNull(store.saved)
+    }
+
+    @Test
+    fun refreshRecordsTheTimeAndARevokedCodeKeepsTheTrip() = runTest {
+        val store = FakeTripStore(SavedTrip("3125550148", "MX4K7Q", sampleTrip))
+        val remote = FakeTripRemote()
+        val repo = DefaultTripRepository(store, remote, clock = { 1_000L })
+        repo.refresh()
+        assertEquals(TripSync(updatedAt = 1_000L, codeRevoked = false, phone = "3125550148"), repo.sync.value)
+
+        remote.error = TripAccessException("code_revoked")
+        assertThrows(TripAccessException::class.java) { kotlinx.coroutines.runBlocking { repo.refresh() } }
+        assertEquals(sampleTrip, repo.trip.value)
+        assertEquals(true, repo.sync.value.codeRevoked)
+        assertEquals(true, store.saved?.codeRevoked)
+    }
+
+    @Test
+    fun aNewCodeOfTheSameTripReplacesTheOldOne() = runTest {
+        val store = FakeTripStore(SavedTrip("3125550148", "MX4K7Q", sampleTrip, codeRevoked = true))
+        val remote = FakeTripRemote()
+        val repo = DefaultTripRepository(store, remote, clock = { 2_000L })
+        repo.replaceCode("NEW123")
+        assertEquals(listOf("3125550148" to "NEW123"), remote.calls)
+        assertEquals(SavedTrip("3125550148", "NEW123", sampleTrip, updatedAt = 2_000L), store.saved)
+        assertEquals(false, repo.sync.value.codeRevoked)
+    }
+
+    @Test
+    fun aCodeOfAnotherTripIsRefused() = runTest {
+        val saved = SavedTrip("3125550148", "MX4K7Q", sampleTrip, codeRevoked = true)
+        val store = FakeTripStore(saved)
+        val other = sampleTrip.copy(travel = sampleTrip.travel.copy(id = "otro"))
+        val repo = DefaultTripRepository(store, FakeTripRemote(trip = other))
+        val e = assertThrows(TripAccessException::class.java) { kotlinx.coroutines.runBlocking { repo.replaceCode("OTRO12") } }
+        assertEquals("other_travel", e.code)
+        assertEquals(saved, store.saved)
     }
 }

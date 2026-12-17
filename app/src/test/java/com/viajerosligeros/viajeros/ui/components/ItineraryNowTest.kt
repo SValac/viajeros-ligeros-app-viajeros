@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.TimeZone
 
 class ItineraryNowTest {
     private val start = dayOf("2026-12-18")!!
@@ -43,7 +44,7 @@ class ItineraryNowTest {
         val after = itineraryNow(all, start, at(2, "10:00"))
         assertNull(after.current)
         assertEquals(sanctuary, after.next)
-        assertTrue(after.isPast(breakfast, start, at(2, "10:00")))
+        assertTrue(after.isPast(breakfast))
     }
 
     @Test
@@ -58,8 +59,58 @@ class ItineraryNowTest {
         val now = itineraryNow(all, start, at(3, "12:00"))
         assertEquals(sanctuary, now.current)
         assertNull(now.next)
-        assertFalse(now.isPast(free, start, at(3, "12:00")))
+        assertFalse(now.isPast(free))
         assertTrue(itineraryNow(all, null, at(2, "12:00")).isEmpty)
+    }
+
+    private val utc = TimeZone.getTimeZone("UTC")
+    private fun mark(day: Int, hhmm: String) = "2026-12-%02dT%s:00+00:00".format(17 + day, hhmm)
+
+    @Test
+    fun theCoordinatorsMarksBeatTheSchedule() {
+        // At 03:00 on day 2 the schedule would say "Camino"; the coordinator already started breakfast.
+        val marked = listOf(
+            departure.copy(startedAt = mark(1, "21:40"), finishedAt = mark(1, "22:55")),
+            bus.copy(startedAt = mark(1, "23:05"), finishedAt = mark(2, "07:50")),
+            breakfast.copy(startedAt = mark(2, "07:55")),
+            sanctuary, free,
+        )
+        val now = itineraryNow(marked, start, at(2, "03:00"), utc)
+        assertTrue(now.byCoordinator)
+        assertEquals("bf", now.current?.id)
+        assertEquals(at(2, "07:55"), now.currentStart)
+        assertEquals(sanctuary, now.next)
+        assertEquals(setOf("dep", "bus"), now.pastIds)
+    }
+
+    @Test
+    fun finishingAnActivityMovesOnEvenAheadOfSchedule() {
+        val marked = listOf(departure.copy(startedAt = mark(1, "21:30"), finishedAt = mark(1, "21:45")), bus, breakfast)
+        val now = itineraryNow(marked, start, at(1, "21:50"), utc)
+        assertNull(now.current)
+        assertEquals(bus, now.next)
+        assertEquals(at(1, "23:00"), now.nextStart)
+        assertEquals(setOf("dep"), now.pastIds)
+    }
+
+    @Test
+    fun unmarkedActivitiesBehindTheCurrentOneArePast() {
+        val marked = listOf(departure, bus, breakfast.copy(startedAt = mark(2, "08:00")), sanctuary)
+        val now = itineraryNow(marked, start, at(2, "08:30"), utc)
+        assertEquals(breakfast.id, now.current?.id)
+        assertEquals(setOf("dep", "bus"), now.pastIds)
+    }
+
+    @Test
+    fun marksTurnIntoThePhonesWallClock() {
+        val mexico = TimeZone.getTimeZone("America/Mexico_City")
+        // 17:42 UTC is 11:42 in central Mexico (UTC-6, no daylight saving since 2022).
+        assertEquals(at(1, "11:42"), markMinute("2026-12-18T17:42:13.512+00:00", mexico))
+        assertEquals(at(1, "11:42"), markMinute("2026-12-18T11:42:00-06:00", mexico))
+        assertEquals(at(1, "11:42"), markMinute("2026-12-18 17:42:00Z", mexico))
+        assertEquals(at(2, "00:10"), markMinute("2026-12-19T06:10:00+00", mexico))
+        assertNull(markMinute("ayer", mexico))
+        assertNull(markMinute(null, mexico))
     }
 
     @Test

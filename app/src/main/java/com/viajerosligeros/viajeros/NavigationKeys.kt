@@ -17,3 +17,6 @@ data object Included : NavKey
 
 @Serializable
 data object Gallery : NavKey
+
+@Serializable
+data object NewCode : NavKey

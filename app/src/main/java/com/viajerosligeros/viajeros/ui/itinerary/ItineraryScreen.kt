@@ -22,10 +22,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -39,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.viajerosligeros.viajeros.data.TripSync
 import com.viajerosligeros.viajeros.data.model.MapLocation
 import com.viajerosligeros.viajeros.data.model.Trip
 import com.viajerosligeros.viajeros.data.model.TripActivity
@@ -48,24 +51,38 @@ import com.viajerosligeros.viajeros.ui.components.ActivityTag
 import com.viajerosligeros.viajeros.ui.components.BackTopBar
 import com.viajerosligeros.viajeros.ui.components.LucideIcons
 import com.viajerosligeros.viajeros.ui.components.clockLabel
+import com.viajerosligeros.viajeros.ui.components.clockOfInstant
 import com.viajerosligeros.viajeros.ui.components.dayOf
 import com.viajerosligeros.viajeros.ui.components.initialDay
 import com.viajerosligeros.viajeros.ui.components.itineraryNow
+import com.viajerosligeros.viajeros.ui.components.markMinute
 import com.viajerosligeros.viajeros.ui.components.rememberNowMinute
 import com.viajerosligeros.viajeros.ui.components.today
 import com.viajerosligeros.viajeros.ui.components.weekdayDay
 
 /** Read only: the coordinator runs the itinerary, the traveler follows it. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ItineraryScreen(trip: Trip, onBack: () -> Unit, today: Long = today(), now: Long = rememberNowMinute()) {
+fun ItineraryScreen(
+    trip: Trip,
+    onBack: () -> Unit,
+    sync: TripSync = TripSync(),
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    today: Long = today(),
+    now: Long = rememberNowMinute(),
+) {
     val start = dayOf(trip.travel.startDate)
     val days = trip.activities.map { it.day }.distinct().sorted()
     var selectedDay by rememberSaveable { mutableIntStateOf(initialDay(days, start, today)) }
-    Scaffold(topBar = { BackTopBar("Itinerario", onBack, subtitle = trip.travel.label) }) { padding ->
-        ItineraryContent(
-            trip.activities, days, start, selectedDay, { selectedDay = it }, Modifier.padding(padding),
-            todayDay = start?.let { (today - it + 1).toInt() }, now = now,
-        )
+    val subtitle = listOfNotNull(trip.travel.label, sync.updatedAt?.let { "actualizado ${clockOfInstant(it)}" }).joinToString(" · ")
+    Scaffold(topBar = { BackTopBar("Itinerario", onBack, subtitle = subtitle) }) { padding ->
+        PullToRefreshBox(isRefreshing, onRefresh, Modifier.padding(padding)) {
+            ItineraryContent(
+                trip.activities, days, start, selectedDay, { selectedDay = it },
+                todayDay = start?.let { (today - it + 1).toInt() }, now = now,
+            )
+        }
     }
 }
 
@@ -107,9 +124,15 @@ internal fun ItineraryContent(
                     val moment = when (a.id) {
                         state.current?.id -> ActivityMoment.Now
                         state.next?.id -> ActivityMoment.Next
-                        else -> if (state.isPast(a, start, now)) ActivityMoment.Past else null
+                        else -> if (state.isPast(a)) ActivityMoment.Past else null
                     }
-                    ActivityRow(a, moment, state.currentEnd.takeIf { moment == ActivityMoment.Now })
+                    val isNow = moment == ActivityMoment.Now
+                    ActivityRow(
+                        a, moment,
+                        startedAt = state.currentStart.takeIf { isNow && state.byCoordinator },
+                        endsAt = state.currentEnd.takeIf { isNow },
+                        finishedAt = markMinute(a.finishedAt),
+                    )
                 }
             }
         }
@@ -123,18 +146,22 @@ internal fun activitiesOfDay(activities: List<TripActivity>, day: Int): List<Tri
 internal enum class ActivityMoment { Past, Now, Next }
 
 @Composable
-private fun ActivityRow(a: TripActivity, moment: ActivityMoment?, endsAt: Long?) {
+private fun ActivityRow(a: TripActivity, moment: ActivityMoment?, startedAt: Long?, endsAt: Long?, finishedAt: Long?) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val rowModifier = Modifier.fillMaxWidth().then(if (moment == ActivityMoment.Past) Modifier.alpha(0.55f) else Modifier)
     Row(rowModifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        val time = a.time?.takeIf { it.isNotBlank() }?.take(5)
+        // Once the coordinator starts it, the real start replaces the planned one.
+        val time = startedAt?.let(::clockLabel) ?: a.time?.takeIf { it.isNotBlank() }?.take(5)
         Column(Modifier.width(52.dp).padding(top = 14.dp)) {
             Text(
                 time ?: "Sin hora",
                 style = MaterialTheme.typography.labelLarge,
                 color = if (time != null) MaterialTheme.colorScheme.primary else muted,
             )
-            endsAt?.let { Text("a ${clockLabel(it)}", style = MaterialTheme.typography.labelMedium, color = muted) }
+            when {
+                startedAt != null -> Text("inició", style = MaterialTheme.typography.labelMedium, color = muted)
+                endsAt != null -> Text("a ${clockLabel(endsAt)}", style = MaterialTheme.typography.labelMedium, color = muted)
+            }
         }
         Card(
             modifier = Modifier.weight(1f),
@@ -146,7 +173,15 @@ private fun ActivityRow(a: TripActivity, moment: ActivityMoment?, endsAt: Long?)
                 when (moment) {
                     ActivityMoment.Now -> ActivityTag("Ahora", strong = true, Modifier.padding(bottom = 4.dp))
                     ActivityMoment.Next -> ActivityTag("Sigue", strong = false, Modifier.padding(bottom = 4.dp))
-                    else -> Unit
+                    else -> finishedAt?.let {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(LucideIcons.Check, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Text(
+                                "Terminó ${clockLabel(it)}", style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
+                    }
                 }
                 Text(a.title, style = MaterialTheme.typography.titleMedium)
                 a.location?.takeIf { it.isNotBlank() }?.let {
