@@ -80,6 +80,8 @@ data class TripActivity(
     val description: String? = null,
     /** "HH:mm" as typed in the CRM; null when the activity has no time. */
     val time: String? = null,
+    /** "HH:mm" when the activity ends; optional, the RPC may not send it. */
+    val endTime: String? = null,
     val location: String? = null,
     val mapLocation: MapLocation? = null,
 )
