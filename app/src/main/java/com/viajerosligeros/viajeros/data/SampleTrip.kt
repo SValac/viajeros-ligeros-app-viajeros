@@ -3,6 +3,7 @@ package com.viajerosligeros.viajeros.data
 import com.viajerosligeros.viajeros.data.model.MapLocation
 import com.viajerosligeros.viajeros.data.model.Trip
 import com.viajerosligeros.viajeros.data.model.TripActivity
+import com.viajerosligeros.viajeros.data.model.TripAnnouncement
 import com.viajerosligeros.viajeros.data.model.TripBus
 import com.viajerosligeros.viajeros.data.model.TripMedia
 import com.viajerosligeros.viajeros.data.model.TripService
@@ -20,6 +21,7 @@ val sampleTrip = Trip(
         description = "Visita el santuario de la mariposa monarca en Sierra Chincua, recorre el pueblo mágico de " +
             "Tlalpujahua y termina con una noche en el centro histórico de Morelia.",
         status = "published",
+        timeZone = "America/Mexico_City",
     ),
     traveler = TripTraveler("p1", "Ana", "López", seat = 14, boardingPoint = "Plaza Principal, Colima", isRepresentative = true),
     bus = TripBus("b1", model = "i8", brand = "Irizar", seatCount = 45),
@@ -41,5 +43,24 @@ val sampleTrip = Trip(
     media = listOf(
         TripMedia("m1", "https://example.com/1.jpg"),
         TripMedia("m2", "https://www.youtube.com/watch?v=abcdefghijk", mediaType = "video", source = "youtube", youtubeId = "abcdefghijk"),
+    ),
+    announcements = listOf(
+        TripAnnouncement(
+            "n4", kind = "meeting_point", priority = "urgent", title = "Nos vemos en la caseta de guardabosques",
+            body = "La entrada principal está cerrada. Nos reunimos en la caseta de guardabosques, a la izquierda del " +
+                "estacionamiento, a las 13:30.",
+            activityId = "a3", authorName = "Carlos Méndez", createdAt = "2026-12-18T17:50:00+00:00",
+        ),
+        TripAnnouncement(
+            "n3", kind = "schedule_change", title = "La comida se recorre a las 15:00",
+            body = "El restaurante nos pidió llegar media hora después. Lleven algo para el camino.",
+            activityId = "a3", authorName = "Carlos Méndez", createdAt = "2026-12-18T16:15:00+00:00",
+            editedAt = "2026-12-18T16:22:00+00:00",
+        ),
+        TripAnnouncement(
+            "n2", title = "Lleven chamarra",
+            body = "En el santuario la temperatura baja a 4 °C por la mañana. Lleven chamarra, gorro y zapato cerrado.",
+            createdAt = "2026-12-18T02:40:00+00:00",
+        ),
     ),
 )

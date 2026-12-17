@@ -14,7 +14,12 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.viajerosligeros.viajeros.data.TripRepository
+import androidx.compose.ui.platform.LocalContext
 import com.viajerosligeros.viajeros.ui.access.AccessScreen
+import com.viajerosligeros.viajeros.ui.announcements.AnnouncementsScreen
+import com.viajerosligeros.viajeros.ui.announcements.NotificationsPermissionScreen
+import com.viajerosligeros.viajeros.ui.announcements.markNotificationsAsked
+import com.viajerosligeros.viajeros.ui.announcements.shouldAskNotifications
 import com.viajerosligeros.viajeros.ui.access.AccessViewModel
 import com.viajerosligeros.viajeros.ui.access.NewCodeScreen
 import com.viajerosligeros.viajeros.ui.access.NewCodeViewModel
@@ -25,12 +30,17 @@ import com.viajerosligeros.viajeros.ui.itinerary.ItineraryScreen
 import com.viajerosligeros.viajeros.ui.trip.MyTripScreen
 import com.viajerosligeros.viajeros.ui.trip.TripSection
 
+/**
+ * [openAnnouncements] grows by one each time a notification is tapped: "Avisos" then opens on top of "Mi viaje".
+ */
 @Composable
-fun MainNavigation(repository: TripRepository) {
+fun MainNavigation(repository: TripRepository, openAnnouncements: Int = 0) {
     val session: SessionViewModel = viewModel { SessionViewModel(repository) }
     val trip by session.trip.collectAsStateWithLifecycle()
     val sync by session.sync.collectAsStateWithLifecycle()
     val isRefreshing by session.isRefreshing.collectAsStateWithLifecycle()
+    val seenAt by session.announcementsSeenAt.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     LifecycleStartEffect(session) {
         session.onAppStart()
         onStopOrDispose { session.onAppStop() }
@@ -46,6 +56,18 @@ fun MainNavigation(repository: TripRepository) {
             backStack.clear()
             backStack.add(rootScreen)
         }
+        // Once there is a trip, explain the notifications before Android asks (only the first time, Android 13+).
+        if (rootScreen == MyTrip && shouldAskNotifications(context)) {
+            markNotificationsAsked(context)
+            backStack.add(NotificationsPermission)
+        }
+    }
+
+    LaunchedEffect(openAnnouncements) {
+        if (openAnnouncements == 0 || trip == null) return@LaunchedEffect
+        backStack.clear()
+        backStack.add(MyTrip)
+        backStack.add(Announcements)
     }
 
     NavDisplay(
@@ -70,6 +92,7 @@ fun MainNavigation(repository: TripRepository) {
                                     TripSection.Itinerary -> Itinerary
                                     TripSection.Included -> Included
                                     TripSection.Gallery -> Gallery
+                                    TripSection.Announcements -> Announcements
                                 },
                             )
                         },
@@ -77,10 +100,24 @@ fun MainNavigation(repository: TripRepository) {
                         isRefreshing = isRefreshing,
                         onRefresh = session::refresh,
                         onNewCode = { backStack.add(NewCode) },
+                        announcementsSeenAt = seenAt,
                     )
                 }
             }
             entry<Itinerary> { trip?.let { ItineraryScreen(it, back, sync, isRefreshing, session::refresh) } }
+            entry<ItineraryAt> { key ->
+                trip?.let { ItineraryScreen(it, back, sync, isRefreshing, session::refresh, focusActivityId = key.activityId) }
+            }
+            entry<Announcements> {
+                trip?.let {
+                    AnnouncementsScreen(
+                        it, seenAt, onSeen = session::markAnnouncementsSeen, onBack = back,
+                        onOpenActivity = { id -> backStack.add(ItineraryAt(id)) },
+                        sync = sync, isRefreshing = isRefreshing, onRefresh = session::refresh,
+                    )
+                }
+            }
+            entry<NotificationsPermission> { NotificationsPermissionScreen(onDone = back) }
             entry<Included> { trip?.let { IncludedScreen(it, back) } }
             entry<Gallery> { trip?.let { GalleryScreen(it, back, onOpen = { index -> backStack.add(PhotoViewer(index)) }) } }
             entry<PhotoViewer> { key -> trip?.let { PhotoViewerScreen(it.media, key.index, onClose = back) } }

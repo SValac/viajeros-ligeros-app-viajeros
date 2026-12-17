@@ -1,5 +1,6 @@
 package com.viajerosligeros.viajeros.ui.trip
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -45,6 +47,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
@@ -57,12 +61,18 @@ import coil3.compose.AsyncImage
 import com.viajerosligeros.viajeros.data.TripSync
 import com.viajerosligeros.viajeros.data.model.Trip
 import com.viajerosligeros.viajeros.data.model.TripActivity
+import com.viajerosligeros.viajeros.data.model.TripAnnouncement
 import com.viajerosligeros.viajeros.data.model.TripTravel
 import com.viajerosligeros.viajeros.data.sampleTrip
 import com.viajerosligeros.viajeros.theme.Navy900
 import com.viajerosligeros.viajeros.theme.Navy950
 import com.viajerosligeros.viajeros.theme.Sea100
 import com.viajerosligeros.viajeros.theme.ViajerosLigerosTheme
+import com.viajerosligeros.viajeros.ui.announcements.noticeTime
+import com.viajerosligeros.viajeros.ui.announcements.tripZone
+import com.viajerosligeros.viajeros.ui.announcements.unreadCount
+import com.viajerosligeros.viajeros.ui.announcements.urgentBanner
+import com.viajerosligeros.viajeros.ui.announcements.urgentColors
 import com.viajerosligeros.viajeros.ui.components.ActivityTag
 import com.viajerosligeros.viajeros.ui.components.LightStatusBarIcons
 import com.viajerosligeros.viajeros.ui.components.LucideIcons
@@ -80,7 +90,7 @@ import com.viajerosligeros.viajeros.ui.components.tripDays
 import com.viajerosligeros.viajeros.ui.components.untilLabel
 import com.viajerosligeros.viajeros.ui.components.weekdayDate
 
-enum class TripSection(val title: String) { Itinerary("Itinerario"), Included("Qué incluye"), Gallery("Galería") }
+enum class TripSection(val title: String) { Itinerary("Itinerario"), Included("Qué incluye"), Gallery("Galería"), Announcements("Avisos") }
 
 /** The app's home: the saved trip. There is no way out on purpose; the trip goes away the day after the return. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,6 +105,8 @@ fun MyTripScreen(
     onNewCode: () -> Unit = {},
     today: Long = today(),
     now: Long = rememberNowMinute(),
+    announcementsSeenAt: Long? = null,
+    nowMs: Long = remember(now) { System.currentTimeMillis() },
 ) {
     LightStatusBarIcons()
     PullToRefreshBox(isRefreshing, onRefresh, modifier.fillMaxSize()) {
@@ -119,10 +131,14 @@ fun MyTripScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
+                urgentBanner(trip.announcements, announcementsSeenAt, nowMs)?.let { a ->
+                    UrgentBanner(a, tripZone(trip.travel), nowMs) { onOpenSection(TripSection.Announcements) }
+                }
                 if (sync.codeRevoked) RevokedCodeNote(onNewCode)
                 Facts(trip.travel)
                 YourPlace(trip)
                 NowCard(trip, now) { onOpenSection(TripSection.Itinerary) }
+                AnnouncementsRow(trip, announcementsSeenAt) { onOpenSection(TripSection.Announcements) }
                 // IntrinsicSize.Min gives both tiles the height of the taller one.
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionTile(
@@ -426,6 +442,72 @@ private fun PhotosTile(trip: Trip, onClick: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Entry to "Avisos": the latest title and how many are new. */
+@Composable
+private fun AnnouncementsRow(trip: Trip, seenAt: Long?, onClick: () -> Unit) {
+    val unread = unreadCount(trip.announcements, seenAt)
+    val detail = trip.announcements.firstOrNull()?.title ?: "Sin avisos por ahora"
+    val label = if (unread > 0) "Avisos, ${count(unread, "nuevo", "nuevos")}" else "Avisos"
+    WhiteCard(Modifier.semantics(mergeDescendants = true) { contentDescription = label }, onClick = onClick) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(LucideIcons.Megaphone)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(TripSection.Announcements.title, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (unread > 0) {
+                Text(
+                    unread.toString(), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onPrimary, textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(999.dp))
+                        .widthIn(min = 24.dp)
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                )
+            }
+            Icon(
+                LucideIcons.ChevronRight, null, Modifier.padding(start = 8.dp).size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** An urgent notice not seen yet from the last 2 hours; it goes away on opening "Avisos" or after the 2 hours. */
+@Composable
+private fun UrgentBanner(a: TripAnnouncement, zone: java.util.TimeZone, nowMs: Long, onClick: () -> Unit) {
+    val urgent = urgentColors()
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = urgent.container),
+        border = BorderStroke(1.5.dp, urgent.border),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(36.dp).background(urgent.accent, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                Icon(LucideIcons.TriangleAlert, null, Modifier.size(20.dp), tint = urgent.onAccent)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    listOfNotNull("Urgente", noticeTime(a.createdAt, zone, nowMs)).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = urgent.accent,
+                )
+                Text(a.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(top = 2.dp))
+                if (a.body.isNotBlank()) {
+                    Text(
+                        a.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+            }
+            Icon(LucideIcons.ChevronRight, null, Modifier.padding(top = 9.dp).size(18.dp), tint = urgent.accent)
         }
     }
 }

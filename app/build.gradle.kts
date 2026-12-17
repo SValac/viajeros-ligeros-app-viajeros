@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.google.services)
 }
 
 val localProps = Properties().apply {
@@ -131,6 +132,10 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+
+    // Push notices from the coordinator (FCM). google-services.json holds the three traveler apps (prod, dev, qa).
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
 }
 
 // Fail with a clear message instead of shipping an app with an empty Supabase URL. Only the tasks that produce an app

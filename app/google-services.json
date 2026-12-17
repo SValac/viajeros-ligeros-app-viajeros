@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "782208606248",
+    "project_id": "viajerosligeros-b2bb5",
+    "storage_bucket": "viajerosligeros-b2bb5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:782208606248:android:812ad2281bde99de2cd51d",
+        "android_client_info": {
+          "package_name": "com.viajerosligeros.viajeros"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLHmFzOER8J8Ap403otQuTFE4yJlRUJr0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:782208606248:android:2b68303bfb19b5782cd51d",
+        "android_client_info": {
+          "package_name": "com.viajerosligeros.viajeros.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLHmFzOER8J8Ap403otQuTFE4yJlRUJr0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:782208606248:android:90f3e38c62d5bac82cd51d",
+        "android_client_info": {
+          "package_name": "com.viajerosligeros.viajeros.qa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLHmFzOER8J8Ap403otQuTFE4yJlRUJr0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

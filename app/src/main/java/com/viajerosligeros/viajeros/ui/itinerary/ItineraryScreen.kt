@@ -71,16 +71,19 @@ fun ItineraryScreen(
     onRefresh: () -> Unit = {},
     today: Long = today(),
     now: Long = rememberNowMinute(),
+    /** Opens on this activity (a notice links to it) instead of today's. */
+    focusActivityId: String? = null,
 ) {
     val start = dayOf(trip.travel.startDate)
     val days = trip.activities.map { it.day }.distinct().sorted()
-    var selectedDay by rememberSaveable { mutableIntStateOf(initialDay(days, start, today)) }
+    val focusDay = trip.activities.firstOrNull { it.id == focusActivityId }?.day
+    var selectedDay by rememberSaveable { mutableIntStateOf(focusDay ?: initialDay(days, start, today)) }
     val subtitle = listOfNotNull(trip.travel.label, sync.updatedAt?.let { "actualizado ${clockOfInstant(it)}" }).joinToString(" · ")
     Scaffold(topBar = { BackTopBar("Itinerario", onBack, subtitle = subtitle) }) { padding ->
         PullToRefreshBox(isRefreshing, onRefresh, Modifier.padding(padding)) {
             ItineraryContent(
                 trip.activities, days, start, selectedDay, { selectedDay = it },
-                todayDay = start?.let { (today - it + 1).toInt() }, now = now,
+                todayDay = start?.let { (today - it + 1).toInt() }, now = now, focusActivityId = focusActivityId,
             )
         }
     }
@@ -96,6 +99,7 @@ internal fun ItineraryContent(
     modifier: Modifier = Modifier,
     todayDay: Int? = null,
     now: Long = Long.MIN_VALUE,
+    focusActivityId: String? = null,
 ) {
     val state = itineraryNow(activities, start, now)
     Column(modifier) {
@@ -114,7 +118,8 @@ internal fun ItineraryContent(
         val dayActivities = activitiesOfDay(activities, selectedDay)
         // Each day keeps its own scroll; it opens on the current activity, or else the next one.
         key(selectedDay) {
-            val focus = dayActivities.indexOfFirst { it.id == (state.current ?: state.next)?.id }.coerceAtLeast(0)
+            val focusId = focusActivityId?.takeIf { id -> dayActivities.any { it.id == id } } ?: (state.current ?: state.next)?.id
+            val focus = dayActivities.indexOfFirst { it.id == focusId }.coerceAtLeast(0)
             LazyColumn(
                 state = rememberLazyListState(initialFirstVisibleItemIndex = focus),
                 contentPadding = PaddingValues(16.dp),

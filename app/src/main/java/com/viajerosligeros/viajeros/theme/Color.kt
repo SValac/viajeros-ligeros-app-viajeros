@@ -24,3 +24,11 @@ val Line = Color(0xFFE1E9EE)
 val Sea50 = Color(0xFFE3F3F9)
 val Sea800 = Color(0xFF0A4F66)
 val Gray100 = Color(0xFFEBEFF2)
+
+// Urgent notices (Design artifact, "Avisos"): red, apart from the ember of errors.
+val Red600 = Color(0xFFD92D20)
+val Red700 = Color(0xFFB42318)
+val Red50 = Color(0xFFFDE8E4)
+val Red300 = Color(0xFFFDA29B)
+val Red500 = Color(0xFFF04438)
+val Red950 = Color(0xFF55160C)
