@@ -60,6 +60,7 @@ object LucideIcons {
     }
 
     val ChevronLeft: ImageVector by lazy { icon("ChevronLeft", "m15 18-6-6 6-6") }
+    val ChevronRight: ImageVector by lazy { icon("ChevronRight", "m9 18 6-6-6-6") }
 
     val Mountain: ImageVector by lazy { icon("Mountain", "m8 3 4 8 5-5 5 15H2L8 3z") }
 }

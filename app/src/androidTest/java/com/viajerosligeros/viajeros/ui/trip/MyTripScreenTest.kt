@@ -16,8 +16,15 @@ class MyTripScreenTest {
 
     private val opened = mutableListOf<TripSection>()
 
+    private companion object {
+        val DAY = dayOf("2026-12-16")!!
+    }
+
     private fun setContent() {
-        composeTestRule.setContent { MyTripScreen(sampleTrip, onOpenSection = { opened += it }, today = dayOf("2026-12-16")!!) }
+        composeTestRule.setContent {
+            // Two days before departure at 10:00, so the screen never depends on the real clock.
+            MyTripScreen(sampleTrip, onOpenSection = { opened += it }, today = DAY, now = DAY * 24 * 60 + 10 * 60)
+        }
     }
 
     @Test
@@ -29,6 +36,16 @@ class MyTripScreenTest {
         composeTestRule.onNodeWithText("Representante de tu grupo").assertExists()
         composeTestRule.onNodeWithText("Plaza Principal, Colima").assertExists()
         composeTestRule.onNodeWithText("Irizar i8").assertExists()
+    }
+
+    @Test
+    fun beforeTheTripTheFirstActivityIsNext() {
+        setContent()
+        composeTestRule.onNodeWithText("Primera actividad").performScrollTo().assertExists()
+        composeTestRule.onNodeWithText("SIGUE").assertExists()
+        composeTestRule.onNodeWithText("Salida de la terminal").assertExists()
+        composeTestRule.onNodeWithText("Primera actividad").performClick()
+        assertEquals(listOf(TripSection.Itinerary), opened)
     }
 
     @Test

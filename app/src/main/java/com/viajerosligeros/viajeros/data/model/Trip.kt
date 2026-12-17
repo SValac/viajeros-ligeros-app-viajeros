@@ -80,6 +80,8 @@ data class TripActivity(
     val description: String? = null,
     /** "HH:mm" as typed in the CRM; null when the activity has no time. */
     val time: String? = null,
+    /** "HH:mm" when the activity ends; optional, the RPC may not send it. */
+    val endTime: String? = null,
     val location: String? = null,
     val mapLocation: MapLocation? = null,
 )
@@ -104,6 +106,6 @@ data class TripMedia(
     /** Picture for the grid: the CRM's thumbnail, YouTube's own for a YouTube video, the photo itself otherwise. */
     val previewUrl: String?
         get() = thumbnailUrl
-            ?: youtubeId?.let { "https://img.youtube.com/vi/$it/hqdefault.jpg" }
+            ?: youtubeId?.let { "https://img.youtube.com/vi/$it/mqdefault.jpg" } // 16:9, hqdefault has black bars
             ?: publicUrl.takeIf { !isVideo }
 }

@@ -50,7 +50,7 @@ class TripJsonTest {
     fun previewUrlPicksThumbnailThenYoutubeThenPhoto() {
         assertEquals("https://x/t.jpg", TripMedia("1", "https://x/v.mp4", thumbnailUrl = "https://x/t.jpg", mediaType = "video").previewUrl)
         assertEquals(
-            "https://img.youtube.com/vi/abcdefghijk/hqdefault.jpg",
+            "https://img.youtube.com/vi/abcdefghijk/mqdefault.jpg",
             TripMedia("2", "https://www.youtube.com/watch?v=abcdefghijk", mediaType = "video", youtubeId = "abcdefghijk").previewUrl,
         )
         assertEquals("https://x/a.jpg", TripMedia("3", "https://x/a.jpg").previewUrl)

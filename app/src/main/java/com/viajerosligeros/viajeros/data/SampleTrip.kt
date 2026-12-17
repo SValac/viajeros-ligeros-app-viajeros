@@ -25,8 +25,8 @@ val sampleTrip = Trip(
     bus = TripBus("b1", model = "i8", brand = "Irizar", seatCount = 45),
     activities = listOf(
         TripActivity(
-            "a1", 1, "Salida de la terminal", "Llega 20 minutos antes para el pase de lista.", "05:30",
-            "Terminal Norte, andén 4", MapLocation(19.24, -103.72),
+            "a1", 1, "Salida de la terminal", description = "Llega 20 minutos antes para el pase de lista.", time = "05:30",
+            location = "Terminal Norte, andén 4", mapLocation = MapLocation(19.24, -103.72),
         ),
         TripActivity("a2", 1, "Desayuno en carretera", time = "09:00", location = "Fonda La Troje"),
         TripActivity("a3", 1, "Comida", time = "14:30", location = "Restaurante Mariposa"),
