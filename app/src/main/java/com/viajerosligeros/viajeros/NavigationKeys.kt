@@ -19,4 +19,7 @@ data object Included : NavKey
 data object Gallery : NavKey
 
 @Serializable
+data class PhotoViewer(val index: Int) : NavKey
+
+@Serializable
 data object NewCode : NavKey
