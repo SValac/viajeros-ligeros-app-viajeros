@@ -25,6 +25,15 @@ object LucideIcons {
             }
         }.build()
 
+    val Moon: ImageVector by lazy { icon("Moon", "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z") }
+
+    val Sun: ImageVector by lazy {
+        icon(
+            "Sun", "M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0", "M12 2v2", "M12 20v2", "m4.93 4.93 1.41 1.41", "m17.66 17.66 1.41 1.41",
+            "M2 12h2", "M20 12h2", "m6.34 17.66-1.41 1.41", "m19.07 4.93-1.41 1.41",
+        )
+    }
+
     val Calendar: ImageVector by lazy {
         icon("Calendar", "M8 2v4", "M16 2v4", "M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M3 10h18")
     }

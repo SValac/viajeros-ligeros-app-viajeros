@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
@@ -29,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -108,12 +110,15 @@ fun MyTripScreen(
     today: Long = today(),
     now: Long = rememberNowMinute(),
     announcementsSeenAt: Long? = null,
+    isDark: Boolean = false,
+    onToggleTheme: () -> Unit = {},
     nowMs: Long = remember(now) { System.currentTimeMillis() },
 ) {
-    LightStatusBarIcons()
+    // Keyed by the theme: switching it redraws the system bars, which would bring the dark icons back over the photo.
+    LightStatusBarIcons(isDark)
     PullToRefreshBox(isRefreshing, onRefresh, modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            Hero(trip.travel, today)
+            Hero(trip.travel, today, isDark, onToggleTheme)
             // The sheet slides 24dp over the photo; offset moves it without changing the layout size.
             Column(
                 Modifier
@@ -185,7 +190,7 @@ private fun statusLabel(status: String) = when (status) {
 }
 
 @Composable
-private fun Hero(travel: TripTravel, today: Long) {
+private fun Hero(travel: TripTravel, today: Long, isDark: Boolean, onToggleTheme: () -> Unit) {
     val start = dayOf(travel.startDate)
     val end = dayOf(travel.endDate)
     Box(Modifier.fillMaxWidth().height(280.dp).background(Navy900)) {
@@ -209,6 +214,21 @@ private fun Hero(travel: TripTravel, today: Long) {
                     .padding(start = 16.dp, top = 18.dp)
                     .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(999.dp))
                     .padding(horizontal = 11.dp, vertical = 5.dp),
+            )
+        }
+        // Light/dark switch: the icon is the mode a tap goes to.
+        IconButton(
+            onClick = onToggleTheme,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 9.dp, end = 8.dp)
+                .background(Navy950.copy(alpha = 0.45f), CircleShape),
+        ) {
+            Icon(
+                if (isDark) LucideIcons.Sun else LucideIcons.Moon,
+                contentDescription = if (isDark) "Cambiar a modo claro" else "Cambiar a modo oscuro",
+                tint = Color.White,
             )
         }
         Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, end = 20.dp, bottom = 40.dp)) {

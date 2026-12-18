@@ -35,7 +35,10 @@ import kotlinx.coroutines.flow.StateFlow
  * [openAnnouncements] grows by one each time a notification is tapped: "Avisos" then opens on top of "Mi viaje".
  */
 @Composable
-fun MainNavigation(repository: TripRepository, isOnline: StateFlow<Boolean>, openAnnouncements: Int = 0) {
+fun MainNavigation(repository: TripRepository, isOnline: StateFlow<Boolean>, openAnnouncements: Int = 0,
+    isDark: Boolean = false,
+    onToggleTheme: () -> Unit = {},
+) {
     val session: SessionViewModel = viewModel { SessionViewModel(repository, isOnline) }
     val online by session.isOnline.collectAsStateWithLifecycle()
     val trip by session.trip.collectAsStateWithLifecycle()
@@ -104,6 +107,8 @@ fun MainNavigation(repository: TripRepository, isOnline: StateFlow<Boolean>, ope
                         onNewCode = { backStack.add(NewCode) },
                         isOnline = online,
                         announcementsSeenAt = seenAt,
+                        isDark = isDark,
+                        onToggleTheme = onToggleTheme,
                     )
                 }
             }
