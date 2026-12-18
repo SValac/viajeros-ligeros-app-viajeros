@@ -1,16 +1,20 @@
 package com.viajerosligeros.viajeros.data
 
-import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import java.io.IOException
 
 /** Short text for the user, in Spanish; never a stack trace or a URL. */
 fun Throwable.userMessage(): String = when (this) {
     is TripAccessException -> ACCESS_ERRORS[code] ?: "No se pudo abrir el viaje. Intenta de nuevo."
-    is HttpRequestException, is IOException -> "Sin conexión."
     is RestException -> error
-    else -> message ?: "Error desconocido"
+    else -> if (isNetworkError()) "Sin conexión." else message ?: "Error desconocido"
 }
+
+/**
+ * No signal, a timeout or a dead DNS: an [IOException] somewhere in the causes (supabase-kt's HttpRequestException
+ * is one). Then the saved trip is still good; a refusal from the CRM is a [TripAccessException] instead.
+ */
+fun Throwable.isNetworkError(): Boolean = generateSequence(this) { it.cause }.any { it is IOException }
 
 /** Errors of `redeem_travel_access`, worded as in the Design artifact ("Acceso · error"). */
 private val ACCESS_ERRORS = mapOf(

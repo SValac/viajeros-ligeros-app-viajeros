@@ -12,6 +12,8 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -115,16 +117,25 @@ class DefaultTripRepository(
     private val _seenAt = MutableStateFlow(store.loadSeenAt())
     override val announcementsSeenAt: StateFlow<Long?> = _seenAt.asStateFlow()
 
-    override suspend fun redeem(phone: String, code: String) {
+    /**
+     * One call to the CRM at a time (the screens, a push and the background sync all refresh), so an older answer
+     * never overwrites a newer one. [clearIfOver] needs no lock: each write below checks the trip is still there.
+     */
+    private val calls = Mutex()
+
+    override suspend fun redeem(phone: String, code: String) = calls.withLock {
+        // The time the request started: an answer that crossed a change in the CRM never looks newer than it is.
+        val startedAt = clock()
         val fresh = remote.redeem(phone, code)
         // A new trip: its notices, even the ones sent before entering the code, count as new.
         setSeenAt(null)
-        save(SavedTrip(phone, code, fresh, updatedAt = clock()))
+        save(SavedTrip(phone, code, fresh, updatedAt = startedAt))
         syncPushTokenQuietly()
     }
 
-    override suspend fun refresh() {
-        val current = saved ?: return
+    override suspend fun refresh() = calls.withLock {
+        val current = saved ?: return@withLock
+        val startedAt = clock()
         val fresh = try {
             remote.redeem(current.phone, current.code)
         } catch (e: TripAccessException) {
@@ -132,16 +143,17 @@ class DefaultTripRepository(
             throw e
         }
         // The trip may have been deleted while the call was running; never bring it back.
-        if (saved == current) save(current.copy(trip = fresh, updatedAt = clock(), codeRevoked = false))
+        if (saved == current) save(current.copy(trip = fresh, updatedAt = startedAt, codeRevoked = false))
         // Usually a no-op; it registers the token if an earlier try failed (offline) or the token changed.
         syncPushTokenQuietly()
     }
 
-    override suspend fun replaceCode(code: String) {
-        val current = saved ?: return
+    override suspend fun replaceCode(code: String) = calls.withLock {
+        val current = saved ?: return@withLock
+        val startedAt = clock()
         val fresh = remote.redeem(current.phone, code)
         if (fresh.travel.id != current.trip.travel.id) throw TripAccessException("other_travel")
-        if (saved == current) save(current.copy(code = code, trip = fresh, updatedAt = clock(), codeRevoked = false))
+        if (saved == current) save(current.copy(code = code, trip = fresh, updatedAt = startedAt, codeRevoked = false))
         // The CRM deleted the tokens when it replaced the code: register again with the new one.
         syncPushTokenQuietly()
     }
