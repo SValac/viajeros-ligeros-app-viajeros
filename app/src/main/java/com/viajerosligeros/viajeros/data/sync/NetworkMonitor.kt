@@ -31,9 +31,6 @@ class NetworkMonitor(context: Context, scope: CoroutineScope) {
         awaitClose { connectivity.unregisterNetworkCallback(callback) }
     }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, current())
 
-    /** Mobile data (or a hotspot): the full-size photos wait for Wi-Fi. */
-    val isMetered: Boolean get() = connectivity.isActiveNetworkMetered
-
     private fun current(): Boolean = connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.reachesInternet() == true
 
     private fun NetworkCapabilities.reachesInternet() =

@@ -24,8 +24,8 @@ class ViajerosApp : Application() {
 
     val network: NetworkMonitor by lazy { NetworkMonitor(this, appScope) }
 
-    /** Saves the trip's pictures and refreshes it in the background; shared by the app and the worker. */
-    val offlineSync: OfflineSync by lazy { OfflineSync(this, tripRepository, network) }
+    /** Refreshes the trip in the background and wipes its pictures when it ends; shared by the app and the worker. */
+    val offlineSync: OfflineSync by lazy { OfflineSync(this, tripRepository) }
 
     override fun onCreate() {
         super.onCreate()
