@@ -19,10 +19,16 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
     companion object {
         private const val PERIODIC = "trip-sync-periodic"
 
-        /** Every 6 h while a trip is saved; scheduling it again keeps the running schedule. */
+        /**
+         * Every 6 h while a trip is saved; scheduling it again keeps the running schedule. The first run waits a period
+         * too: the app has just refreshed when it schedules (a periodic request otherwise runs at once, a duplicate call).
+         */
         fun schedulePeriodic(context: Context) {
             val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
-            val request = PeriodicWorkRequestBuilder<SyncWorker>(6, TimeUnit.HOURS).setConstraints(online).build()
+            val request = PeriodicWorkRequestBuilder<SyncWorker>(6, TimeUnit.HOURS)
+                .setConstraints(online)
+                .setInitialDelay(6, TimeUnit.HOURS)
+                .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, request)
         }
 
