@@ -22,11 +22,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // On a recreation (rotation) the same intent comes back: it was handled already.
         if (savedInstanceState == null) handle(intent)
-        val repository = (application as ViajerosApp).tripRepository
+        val app = application as ViajerosApp
         setContent {
             ViajerosLigerosTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    MainNavigation(repository, openAnnouncements.intValue)
+                    MainNavigation(app.tripRepository, app.network.isOnline, openAnnouncements.intValue)
                 }
             }
         }

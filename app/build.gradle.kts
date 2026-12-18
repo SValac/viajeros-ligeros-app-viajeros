@@ -136,6 +136,9 @@ dependencies {
     // Push notices from the coordinator (FCM). google-services.json holds the three traveler apps (prod, dev, qa).
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+
+    // Offline: refreshes the saved trip and its photos every 6 h, even with the app closed.
+    implementation(libs.androidx.work.runtime.ktx)
 }
 
 // Fail with a clear message instead of shipping an app with an empty Supabase URL. Only the tasks that produce an app

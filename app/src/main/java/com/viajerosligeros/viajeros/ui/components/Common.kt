@@ -22,7 +22,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import coil3.compose.AsyncImage
@@ -45,7 +47,10 @@ fun BackTopBar(title: String, onBack: () -> Unit, subtitle: String? = null) {
 
 /** Warm notice box for errors: icon, text, soft border. */
 @Composable
-fun ErrorNote(message: String, modifier: Modifier = Modifier) {
+fun ErrorNote(message: String, modifier: Modifier = Modifier) = Notice(AnnotatedString(message), LucideIcons.CircleAlert, modifier)
+
+@Composable
+internal fun Notice(text: AnnotatedString, icon: ImageVector, modifier: Modifier = Modifier) {
     val content = MaterialTheme.colorScheme.onErrorContainer
     val shape = RoundedCornerShape(14.dp)
     Row(
@@ -56,8 +61,8 @@ fun ErrorNote(message: String, modifier: Modifier = Modifier) {
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(LucideIcons.CircleAlert, contentDescription = null, tint = content, modifier = Modifier.padding(top = 1.dp).size(18.dp))
-        Text(message, style = MaterialTheme.typography.bodyMedium, color = content)
+        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.padding(top = 1.dp).size(18.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = content)
     }
 }
 

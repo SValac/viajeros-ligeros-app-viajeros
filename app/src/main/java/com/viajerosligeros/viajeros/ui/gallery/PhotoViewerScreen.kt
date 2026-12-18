@@ -69,6 +69,8 @@ import coil3.compose.AsyncImage
 import com.viajerosligeros.viajeros.data.model.TripMedia
 import com.viajerosligeros.viajeros.theme.Navy900
 import com.viajerosligeros.viajeros.ui.components.LucideIcons
+import com.viajerosligeros.viajeros.theme.Navy100
+import coil3.compose.rememberAsyncImagePainter
 
 private const val MAX_ZOOM = 4f
 private const val DOUBLE_TAP_ZOOM = 2.5f
@@ -78,7 +80,7 @@ private const val DOUBLE_TAP_ZOOM = 2.5f
  * Place, title and description sit over the photo on a gradient; one tap hides or shows them with the top bar.
  */
 @Composable
-fun PhotoViewerScreen(media: List<TripMedia>, startIndex: Int, onClose: () -> Unit) {
+fun PhotoViewerScreen(media: List<TripMedia>, startIndex: Int, onClose: () -> Unit, isOnline: Boolean = true) {
     if (media.isEmpty()) return
     val pager = rememberPagerState(startIndex.coerceIn(0, media.lastIndex)) { media.size }
     var showChrome by rememberSaveable { mutableStateOf(true) }
@@ -92,7 +94,7 @@ fun PhotoViewerScreen(media: List<TripMedia>, startIndex: Int, onClose: () -> Un
         val toggleChrome = { showChrome = !showChrome }
         HorizontalPager(pager, Modifier.fillMaxSize(), key = { media[it].id }) { page ->
             val m = media[page]
-            if (m.isVideo) VideoPage(m, toggleChrome) else ZoomablePhoto(m, isCurrent = pager.settledPage == page, onTap = toggleChrome)
+            if (m.isVideo) VideoPage(m, isOnline, toggleChrome) else ZoomablePhoto(m, isCurrent = pager.settledPage == page, onTap = toggleChrome)
         }
         if (expanded) {
             Box(
@@ -220,6 +222,8 @@ private fun ZoomablePhoto(media: TripMedia, isCurrent: Boolean, onTap: () -> Uni
             model = media.publicUrl,
             contentDescription = media.title ?: media.caption ?: "Foto del viaje",
             contentScale = ContentScale.Fit,
+            // Full-size photos are saved only on Wi-Fi: without signal the saved thumbnail stands in.
+            error = media.previewUrl?.let { rememberAsyncImagePainter(it) },
             onSuccess = { photoSize = it.painter.intrinsicSize },
             modifier = Modifier.fillMaxSize().graphicsLayer {
                 scaleX = scale
@@ -232,7 +236,7 @@ private fun ZoomablePhoto(media: TripMedia, isCurrent: Boolean, onTap: () -> Uni
 }
 
 @Composable
-private fun VideoPage(media: TripMedia, onTap: () -> Unit) {
+private fun VideoPage(media: TripMedia, isOnline: Boolean, onTap: () -> Unit) {
     val context = LocalContext.current
     Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures(onTap = { onTap() }) }, contentAlignment = Alignment.Center) {
         AsyncImage(
@@ -242,7 +246,7 @@ private fun VideoPage(media: TripMedia, onTap: () -> Unit) {
             modifier = Modifier.fillMaxSize(),
         )
         Column(
-            Modifier.clickable(role = Role.Button, onClickLabel = "Ver video") {
+            Modifier.clickable(enabled = isOnline, role = Role.Button, onClickLabel = "Ver video") {
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, media.publicUrl.toUri()))
                 } catch (_: ActivityNotFoundException) {
@@ -253,11 +257,16 @@ private fun VideoPage(media: TripMedia, onTap: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.size(72.dp).background(Navy900.copy(alpha = 0.72f), CircleShape), contentAlignment = Alignment.Center) {
-                Icon(PlayIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(32.dp))
+                Icon(PlayIcon, contentDescription = null, tint = if (isOnline) Color.White else Navy100.copy(alpha = 0.7f), modifier = Modifier.size(32.dp))
             }
-            if (media.youtubeId != null) {
+            val label = when {
+                !isOnline -> "Necesitas conexión para ver el video"
+                media.youtubeId != null -> "Se abre en YouTube"
+                else -> null
+            }
+            if (label != null) {
                 Text(
-                    "Se abre en YouTube",
+                    label,
                     color = Color.White,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,

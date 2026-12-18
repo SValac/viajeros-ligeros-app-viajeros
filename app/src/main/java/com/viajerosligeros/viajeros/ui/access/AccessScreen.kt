@@ -42,11 +42,12 @@ import com.viajerosligeros.viajeros.theme.Navy900
 import com.viajerosligeros.viajeros.theme.ViajerosLigerosTheme
 import com.viajerosligeros.viajeros.ui.components.ErrorNote
 import com.viajerosligeros.viajeros.ui.components.LightStatusBarIcons
+import com.viajerosligeros.viajeros.ui.components.OfflineNote
 
 @Composable
-fun AccessScreen(viewModel: AccessViewModel, modifier: Modifier = Modifier) {
+fun AccessScreen(viewModel: AccessViewModel, isOnline: Boolean, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    AccessContent(state, viewModel::onPhoneChange, viewModel::onCodeChange, viewModel::submit, modifier)
+    AccessContent(state, viewModel::onPhoneChange, viewModel::onCodeChange, viewModel::submit, modifier, isOnline)
 }
 
 @Composable
@@ -56,7 +57,10 @@ internal fun AccessContent(
     onCodeChange: (String) -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
+    isOnline: Boolean = true,
 ) {
+    // Only the CRM can check the code: without signal the button waits for it.
+    val canSubmit = state.canSubmit && isOnline
     LightStatusBarIcons()
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState())) {
         // Navy header with the agency's feather, as in the coordinator app's login.
@@ -113,12 +117,13 @@ internal fun AccessContent(
                     autoCorrectEnabled = false,
                     imeAction = ImeAction.Done,
                 ),
-                keyboardActions = KeyboardActions(onDone = { if (state.canSubmit) onSubmit() }),
+                keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSubmit() }),
                 enabled = !state.isLoading,
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
             )
-            Button(onClick = onSubmit, enabled = state.canSubmit, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            if (!isOnline) OfflineNote("Conéctate a internet para entrar con tu código.")
+            Button(onClick = onSubmit, enabled = canSubmit, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 if (state.isLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Ver mi viaje")
             }
             Text(

@@ -89,6 +89,7 @@ import com.viajerosligeros.viajeros.ui.components.today
 import com.viajerosligeros.viajeros.ui.components.tripDays
 import com.viajerosligeros.viajeros.ui.components.untilLabel
 import com.viajerosligeros.viajeros.ui.components.weekdayDate
+import com.viajerosligeros.viajeros.ui.components.OfflineBanner
 
 enum class TripSection(val title: String) { Itinerary("Itinerario"), Included("Qué incluye"), Gallery("Galería"), Announcements("Avisos") }
 
@@ -103,6 +104,7 @@ fun MyTripScreen(
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
     onNewCode: () -> Unit = {},
+    isOnline: Boolean = true,
     today: Long = today(),
     now: Long = rememberNowMinute(),
     announcementsSeenAt: Long? = null,
@@ -122,7 +124,7 @@ fun MyTripScreen(
                     .navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                sync.updatedAt?.let {
+                if (!isOnline) OfflineBanner(sync.updatedAt) else sync.updatedAt?.let {
                     Text(
                         "Actualizado ${clockOfInstant(it)} · desliza hacia abajo para actualizar",
                         style = MaterialTheme.typography.bodySmall,

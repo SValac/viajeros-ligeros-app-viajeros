@@ -59,6 +59,7 @@ import com.viajerosligeros.viajeros.ui.components.markMinute
 import com.viajerosligeros.viajeros.ui.components.rememberNowMinute
 import com.viajerosligeros.viajeros.ui.components.today
 import com.viajerosligeros.viajeros.ui.components.weekdayDay
+import com.viajerosligeros.viajeros.ui.components.OfflineBanner
 
 /** Read only: the coordinator runs the itinerary, the traveler follows it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +70,7 @@ fun ItineraryScreen(
     sync: TripSync = TripSync(),
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
+    isOnline: Boolean = true,
     today: Long = today(),
     now: Long = rememberNowMinute(),
     /** Opens on this activity (a notice links to it) instead of today's. */
@@ -80,11 +82,14 @@ fun ItineraryScreen(
     var selectedDay by rememberSaveable { mutableIntStateOf(focusDay ?: initialDay(days, start, today)) }
     val subtitle = listOfNotNull(trip.travel.label, sync.updatedAt?.let { "actualizado ${clockOfInstant(it)}" }).joinToString(" · ")
     Scaffold(topBar = { BackTopBar("Itinerario", onBack, subtitle = subtitle) }) { padding ->
-        PullToRefreshBox(isRefreshing, onRefresh, Modifier.padding(padding)) {
-            ItineraryContent(
-                trip.activities, days, start, selectedDay, { selectedDay = it },
-                todayDay = start?.let { (today - it + 1).toInt() }, now = now, focusActivityId = focusActivityId,
-            )
+        Column(Modifier.padding(padding)) {
+            if (!isOnline) OfflineBanner(sync.updatedAt, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
+            PullToRefreshBox(isRefreshing, onRefresh, Modifier.weight(1f)) {
+                ItineraryContent(
+                    trip.activities, days, start, selectedDay, { selectedDay = it },
+                    todayDay = start?.let { (today - it + 1).toInt() }, now = now, focusActivityId = focusActivityId,
+                )
+            }
         }
     }
 }

@@ -35,12 +35,29 @@ import com.viajerosligeros.viajeros.data.model.TripMedia
 import com.viajerosligeros.viajeros.theme.Navy900
 import com.viajerosligeros.viajeros.ui.components.BackTopBar
 import com.viajerosligeros.viajeros.ui.trip.photosLine
+import androidx.compose.foundation.layout.Column
+import com.viajerosligeros.viajeros.data.TripSync
+import com.viajerosligeros.viajeros.ui.components.OfflineBanner
+import com.viajerosligeros.viajeros.ui.components.LucideIcons
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 
 /** The album is managed from the CRM; tapping a photo or video opens the viewer at that position. */
 @Composable
-fun GalleryScreen(trip: Trip, onBack: () -> Unit, onOpen: (index: Int) -> Unit) {
+fun GalleryScreen(
+    trip: Trip,
+    onBack: () -> Unit,
+    onOpen: (index: Int) -> Unit,
+    sync: TripSync = TripSync(),
+    isOnline: Boolean = true,
+) {
     Scaffold(topBar = { BackTopBar("Galería", onBack, subtitle = photosLine(trip).takeIf { trip.media.isNotEmpty() }) }) { padding ->
-        GalleryGrid(trip.media, Modifier.padding(padding)) { media -> onOpen(trip.media.indexOf(media)) }
+        Column(Modifier.padding(padding)) {
+            if (!isOnline) OfflineBanner(sync.updatedAt, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
+            GalleryGrid(trip.media, Modifier.weight(1f)) { media -> onOpen(trip.media.indexOf(media)) }
+        }
     }
 }
 
@@ -63,12 +80,19 @@ internal fun GalleryGrid(media: List<TripMedia>, modifier: Modifier = Modifier, 
                     .clickable(role = Role.Image, onClickLabel = if (m.isVideo) "Ver video" else "Ver foto") { onOpen(m) },
                 contentAlignment = Alignment.Center,
             ) {
+                // Without signal, a picture that was not saved yet shows as a grey tile with this icon.
+                var failed by remember(m.previewUrl) { mutableStateOf(false) }
                 AsyncImage(
                     model = m.previewUrl,
                     contentDescription = m.title ?: m.caption ?: if (m.isVideo) "Video del viaje" else "Foto del viaje",
                     contentScale = ContentScale.Crop,
+                    onError = { failed = true },
+                    onSuccess = { failed = false },
                     modifier = Modifier.fillMaxSize(),
                 )
+                if (failed && !m.isVideo) {
+                    Icon(LucideIcons.ImageOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
+                }
                 if (m.isVideo) {
                     Box(Modifier.size(40.dp).background(Navy900.copy(alpha = 0.72f), CircleShape), contentAlignment = Alignment.Center) {
                         Icon(PlayIcon, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))

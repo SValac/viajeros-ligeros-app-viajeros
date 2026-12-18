@@ -29,13 +29,15 @@ import com.viajerosligeros.viajeros.ui.included.IncludedScreen
 import com.viajerosligeros.viajeros.ui.itinerary.ItineraryScreen
 import com.viajerosligeros.viajeros.ui.trip.MyTripScreen
 import com.viajerosligeros.viajeros.ui.trip.TripSection
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * [openAnnouncements] grows by one each time a notification is tapped: "Avisos" then opens on top of "Mi viaje".
  */
 @Composable
-fun MainNavigation(repository: TripRepository, openAnnouncements: Int = 0) {
-    val session: SessionViewModel = viewModel { SessionViewModel(repository) }
+fun MainNavigation(repository: TripRepository, isOnline: StateFlow<Boolean>, openAnnouncements: Int = 0) {
+    val session: SessionViewModel = viewModel { SessionViewModel(repository, isOnline) }
+    val online by session.isOnline.collectAsStateWithLifecycle()
     val trip by session.trip.collectAsStateWithLifecycle()
     val sync by session.sync.collectAsStateWithLifecycle()
     val isRefreshing by session.isRefreshing.collectAsStateWithLifecycle()
@@ -79,7 +81,7 @@ fun MainNavigation(repository: TripRepository, openAnnouncements: Int = 0) {
         ),
         entryProvider = entryProvider {
             entry<Access> {
-                AccessScreen(viewModel { AccessViewModel(repository) }, Modifier.imePadding())
+                AccessScreen(viewModel { AccessViewModel(repository) }, online, Modifier.imePadding())
             }
             // The trip screens only exist while a trip is saved; for the frame after it is deleted they draw nothing.
             entry<MyTrip> {
@@ -100,31 +102,32 @@ fun MainNavigation(repository: TripRepository, openAnnouncements: Int = 0) {
                         isRefreshing = isRefreshing,
                         onRefresh = session::refresh,
                         onNewCode = { backStack.add(NewCode) },
+                        isOnline = online,
                         announcementsSeenAt = seenAt,
                     )
                 }
             }
-            entry<Itinerary> { trip?.let { ItineraryScreen(it, back, sync, isRefreshing, session::refresh) } }
+            entry<Itinerary> { trip?.let { ItineraryScreen(it, back, sync, isRefreshing, session::refresh, isOnline = online) } }
             entry<ItineraryAt> { key ->
-                trip?.let { ItineraryScreen(it, back, sync, isRefreshing, session::refresh, focusActivityId = key.activityId) }
+                trip?.let { ItineraryScreen(it, back, sync, isRefreshing, session::refresh, isOnline = online, focusActivityId = key.activityId) }
             }
             entry<Announcements> {
                 trip?.let {
                     AnnouncementsScreen(
                         it, seenAt, onSeen = session::markAnnouncementsSeen, onBack = back,
                         onOpenActivity = { id -> backStack.add(ItineraryAt(id)) },
-                        sync = sync, isRefreshing = isRefreshing, onRefresh = session::refresh,
+                        sync = sync, isRefreshing = isRefreshing, onRefresh = session::refresh, isOnline = online,
                     )
                 }
             }
             entry<NotificationsPermission> { NotificationsPermissionScreen(onDone = back) }
-            entry<Included> { trip?.let { IncludedScreen(it, back) } }
-            entry<Gallery> { trip?.let { GalleryScreen(it, back, onOpen = { index -> backStack.add(PhotoViewer(index)) }) } }
-            entry<PhotoViewer> { key -> trip?.let { PhotoViewerScreen(it.media, key.index, onClose = back) } }
+            entry<Included> { trip?.let { IncludedScreen(it, back, sync, online) } }
+            entry<Gallery> { trip?.let { GalleryScreen(it, back, onOpen = { index -> backStack.add(PhotoViewer(index)) }, sync = sync, isOnline = online) } }
+            entry<PhotoViewer> { key -> trip?.let { PhotoViewerScreen(it.media, key.index, onClose = back, isOnline = online) } }
             entry<NewCode> {
                 trip?.let {
                     NewCodeScreen(
-                        viewModel { NewCodeViewModel(repository) }, it.travel.label, sync.phone.orEmpty(), onDone = back,
+                        viewModel { NewCodeViewModel(repository) }, it.travel.label, sync.phone.orEmpty(), online, onDone = back,
                         modifier = Modifier.imePadding(),
                     )
                 }
