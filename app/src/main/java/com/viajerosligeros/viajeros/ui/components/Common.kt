@@ -83,10 +83,10 @@ fun TravelCover(imageUrl: String?, modifier: Modifier = Modifier, iconSize: Int 
  * the previous look comes back when the screen leaves.
  */
 @Composable
-fun LightStatusBarIcons() {
+fun LightStatusBarIcons(themeKey: Any? = null) {
     val window = LocalActivity.current?.window ?: return
     val view = LocalView.current
-    DisposableEffect(window, view) {
+    DisposableEffect(window, view, themeKey) {
         val controller = WindowCompat.getInsetsController(window, view)
         val before = controller.isAppearanceLightStatusBars
         controller.isAppearanceLightStatusBars = false
