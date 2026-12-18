@@ -5,6 +5,8 @@ import com.viajerosligeros.viajeros.data.DefaultTripRepository
 import com.viajerosligeros.viajeros.data.SharedPrefsTripStore
 import com.viajerosligeros.viajeros.data.SupabaseTripRemote
 import com.viajerosligeros.viajeros.data.TripRepository
+import com.viajerosligeros.viajeros.data.sync.NetworkMonitor
+import com.viajerosligeros.viajeros.data.sync.OfflineSync
 import com.viajerosligeros.viajeros.push.FirebasePushTokens
 import com.viajerosligeros.viajeros.push.createAnnouncementsChannel
 import kotlinx.coroutines.CoroutineScope
@@ -20,8 +22,14 @@ class ViajerosApp : Application() {
         DefaultTripRepository(SharedPrefsTripStore(this), SupabaseTripRemote(), pushTokens = FirebasePushTokens())
     }
 
+    val network: NetworkMonitor by lazy { NetworkMonitor(this, appScope) }
+
+    /** Saves the trip's pictures and refreshes it in the background; shared by the app and the worker. */
+    val offlineSync: OfflineSync by lazy { OfflineSync(this, tripRepository, network) }
+
     override fun onCreate() {
         super.onCreate()
         createAnnouncementsChannel(this)
+        offlineSync.start(appScope)
     }
 }
