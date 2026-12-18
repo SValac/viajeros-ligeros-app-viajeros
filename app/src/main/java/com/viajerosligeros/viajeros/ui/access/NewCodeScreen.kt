@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
+import com.viajerosligeros.viajeros.ui.components.OfflineNote
 
 /** The agency replaced the trip's code: only the code is asked, the phone is the saved one. */
 class NewCodeViewModel(private val repository: TripRepository) : ViewModel() {
@@ -77,10 +78,17 @@ data class NewCodeUiState(
 }
 
 @Composable
-fun NewCodeScreen(viewModel: NewCodeViewModel, travelLabel: String, phone: String, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun NewCodeScreen(
+    viewModel: NewCodeViewModel,
+    travelLabel: String,
+    phone: String,
+    isOnline: Boolean,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onDone() }
-    NewCodeContent(state, travelLabel, phone, viewModel::onCodeChange, viewModel::submit, onDone, modifier)
+    NewCodeContent(state, travelLabel, phone, viewModel::onCodeChange, viewModel::submit, onDone, modifier, isOnline)
 }
 
 @Composable
@@ -92,7 +100,10 @@ internal fun NewCodeContent(
     onSubmit: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    isOnline: Boolean = true,
 ) {
+    // Only the CRM can check the code: without signal the button waits for it.
+    val canSubmit = state.canSubmit && isOnline
     Scaffold(modifier, topBar = { BackTopBar("Código nuevo", onBack) }) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
@@ -118,10 +129,11 @@ internal fun NewCodeContent(
                     keyboardType = KeyboardType.Ascii,
                     imeAction = ImeAction.Done,
                 ),
-                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
+                keyboardActions = KeyboardActions(onDone = { if (canSubmit) onSubmit() }),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Button(onClick = onSubmit, enabled = state.canSubmit, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            if (!isOnline) OfflineNote("Conéctate a internet para revisar el código.")
+            Button(onClick = onSubmit, enabled = canSubmit, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 Text(if (state.isLoading) "Revisando…" else "Actualizar")
             }
             Text(

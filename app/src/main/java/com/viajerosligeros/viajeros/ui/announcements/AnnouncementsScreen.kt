@@ -54,6 +54,7 @@ import com.viajerosligeros.viajeros.ui.components.clockOfInstant
 import com.viajerosligeros.viajeros.ui.components.epochMsOf
 import com.viajerosligeros.viajeros.ui.components.rememberNowMinute
 import java.util.TimeZone
+import com.viajerosligeros.viajeros.ui.components.OfflineBanner
 
 /** The coordinator's notices, newest first. Opening the screen marks them all as seen. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,6 +68,7 @@ fun AnnouncementsScreen(
     sync: TripSync = TripSync(),
     isRefreshing: Boolean = false,
     onRefresh: () -> Unit = {},
+    isOnline: Boolean = true,
     nowMs: Long = rememberNowMinute().let { remember(it) { System.currentTimeMillis() } },
 ) {
     // The dots show what was new when the screen opened, even after marking it seen.
@@ -75,17 +77,20 @@ fun AnnouncementsScreen(
     val zone = remember(trip.travel.timeZone) { tripZone(trip.travel) }
     val subtitle = sync.updatedAt?.let { "Actualizado ${clockOfInstant(it)}" }
     Scaffold(topBar = { BackTopBar("Avisos", onBack, subtitle = subtitle) }) { padding ->
-        PullToRefreshBox(isRefreshing, onRefresh, Modifier.padding(padding).fillMaxSize()) {
-            if (trip.announcements.isEmpty()) {
-                EmptyAnnouncements()
-            } else {
-                val activities = remember(trip.activities) { trip.activities.associateBy { it.id } }
-                LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(trip.announcements, key = { it.id }) { a ->
-                        AnnouncementCard(
-                            a, isNew(a, seenAtOpen), zone, nowMs,
-                            activity = a.activityId?.let(activities::get), onOpenActivity = onOpenActivity,
-                        )
+        Column(Modifier.padding(padding)) {
+            if (!isOnline) OfflineBanner(sync.updatedAt, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
+            PullToRefreshBox(isRefreshing, onRefresh, Modifier.weight(1f).fillMaxSize()) {
+                if (trip.announcements.isEmpty()) {
+                    EmptyAnnouncements()
+                } else {
+                    val activities = remember(trip.activities) { trip.activities.associateBy { it.id } }
+                    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(trip.announcements, key = { it.id }) { a ->
+                            AnnouncementCard(
+                                a, isNew(a, seenAtOpen), zone, nowMs,
+                                activity = a.activityId?.let(activities::get), onOpenActivity = onOpenActivity,
+                            )
+                        }
                     }
                 }
             }

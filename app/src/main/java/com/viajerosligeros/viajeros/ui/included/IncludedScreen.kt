@@ -32,11 +32,16 @@ import com.viajerosligeros.viajeros.data.sampleTrip
 import com.viajerosligeros.viajeros.theme.ViajerosLigerosTheme
 import com.viajerosligeros.viajeros.ui.components.BackTopBar
 import com.viajerosligeros.viajeros.ui.components.LucideIcons
+import com.viajerosligeros.viajeros.data.TripSync
+import com.viajerosligeros.viajeros.ui.components.OfflineBanner
 
 @Composable
-fun IncludedScreen(trip: Trip, onBack: () -> Unit) {
+fun IncludedScreen(trip: Trip, onBack: () -> Unit, sync: TripSync = TripSync(), isOnline: Boolean = true) {
     Scaffold(topBar = { BackTopBar("Qué incluye", onBack, subtitle = trip.travel.label) }) { padding ->
-        IncludedContent(trip.services, Modifier.padding(padding))
+        Column(Modifier.padding(padding)) {
+            if (!isOnline) OfflineBanner(sync.updatedAt, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
+            IncludedContent(trip.services, Modifier.weight(1f))
+        }
     }
 }
 

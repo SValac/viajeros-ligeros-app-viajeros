@@ -62,6 +62,20 @@ object LucideIcons {
     val ChevronLeft: ImageVector by lazy { icon("ChevronLeft", "m15 18-6-6 6-6") }
     val ChevronRight: ImageVector by lazy { icon("ChevronRight", "m9 18 6-6-6-6") }
 
+    val WifiOff: ImageVector by lazy {
+        icon(
+            "WifiOff", "M12 20h.01", "M8.5 16.429a5 5 0 0 1 7 0", "M5 12.859a10 10 0 0 1 5.17-2.69", "M19 12.859a10 10 0 0 0-2.007-1.523",
+            "M2 8.82a15 15 0 0 1 4.177-2.643", "M22 8.82a15 15 0 0 0-11.288-3.764", "m2 2 20 20",
+        )
+    }
+
+    val ImageOff: ImageVector by lazy {
+        icon(
+            "ImageOff", "M21 9v7.5", "m2 2 20 20", "M16.5 21H5a2 2 0 0 1-2-2V7.5", "M3 3h.01", "M9 3h10a2 2 0 0 1 2 2",
+            "m21 15-3.086-3.086a2 2 0 0 0-1.414-.586", "m6 21 6.5-6.5",
+        )
+    }
+
     val Mountain: ImageVector by lazy { icon("Mountain", "m8 3 4 8 5-5 5 15H2L8 3z") }
 
     val Clock: ImageVector by lazy { icon("Clock", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0", "M12 6v6l4 2") }
