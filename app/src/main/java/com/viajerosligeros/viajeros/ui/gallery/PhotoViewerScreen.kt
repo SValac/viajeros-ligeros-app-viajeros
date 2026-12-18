@@ -222,7 +222,7 @@ private fun ZoomablePhoto(media: TripMedia, isCurrent: Boolean, onTap: () -> Uni
             model = media.publicUrl,
             contentDescription = media.title ?: media.caption ?: "Foto del viaje",
             contentScale = ContentScale.Fit,
-            // Full-size photos are saved only on Wi-Fi: without signal the saved thumbnail stands in.
+            // A photo never opened with signal is not saved: without signal its thumbnail stands in (saved if the grid was seen).
             error = media.previewUrl?.let { rememberAsyncImagePainter(it) },
             onSuccess = { photoSize = it.painter.intrinsicSize },
             modifier = Modifier.fillMaxSize().graphicsLayer {
