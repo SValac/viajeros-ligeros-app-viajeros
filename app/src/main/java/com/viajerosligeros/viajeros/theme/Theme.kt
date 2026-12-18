@@ -11,7 +11,7 @@ private val DarkColorScheme = darkColorScheme(
   primary = Sea400, onPrimary = Navy950, primaryContainer = Sea950, onPrimaryContainer = Sea100,
   secondaryContainer = Sea950, onSecondaryContainer = Sea100,
   background = Navy950, onBackground = Navy50, surface = Navy900, onSurface = Navy50,
-  onSurfaceVariant = Navy100, outline = Navy500, error = Color(0xFFF08A3C),
+  surfaceVariant = Navy800, onSurfaceVariant = Navy100, outline = Navy500, error = Color(0xFFF08A3C),
   errorContainer = Ember900, onErrorContainer = Color(0xFFFFD9BF),
 )
 

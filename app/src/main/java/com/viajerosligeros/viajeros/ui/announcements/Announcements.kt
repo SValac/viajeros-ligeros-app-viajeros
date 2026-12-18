@@ -98,7 +98,7 @@ fun KindBadge(a: TripAnnouncement, isNew: Boolean, modifier: Modifier = Modifier
     val (background, tint) = when {
         a.isUrgent -> urgent.container to urgent.accent
         isNew -> scheme.primaryContainer to scheme.primary
-        // The dark scheme has no surfaceVariant of its own, so the grey comes from the text colour.
+        // A faint tint of the text colour: grey on both themes.
         else -> scheme.onSurfaceVariant.copy(alpha = 0.12f) to scheme.onSurfaceVariant
     }
     Box(modifier.size(36.dp).background(background, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
