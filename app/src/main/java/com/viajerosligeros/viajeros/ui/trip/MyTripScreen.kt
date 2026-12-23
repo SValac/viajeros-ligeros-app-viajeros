@@ -81,7 +81,6 @@ import com.viajerosligeros.viajeros.ui.components.LucideIcons
 import com.viajerosligeros.viajeros.ui.components.MapsButton
 import com.viajerosligeros.viajeros.ui.components.TravelCover
 import com.viajerosligeros.viajeros.ui.components.clockLabel
-import com.viajerosligeros.viajeros.ui.components.clockOfInstant
 import com.viajerosligeros.viajeros.ui.components.count
 import com.viajerosligeros.viajeros.ui.components.dayOf
 import com.viajerosligeros.viajeros.ui.components.daysLabel
@@ -130,15 +129,7 @@ fun MyTripScreen(
                     .navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (!isOnline) OfflineBanner(sync.updatedAt) else sync.updatedAt?.let {
-                    Text(
-                        "Actualizado ${clockOfInstant(it)} · desliza hacia abajo para actualizar",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                if (!isOnline) OfflineBanner(sync.updatedAt)
                 urgentBanner(trip.announcements, announcementsSeenAt, nowMs)?.let { a ->
                     UrgentBanner(a, tripZone(trip.travel), nowMs) { onOpenSection(TripSection.Announcements) }
                 }

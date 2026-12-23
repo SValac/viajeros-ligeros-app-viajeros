@@ -157,10 +157,6 @@ fun wallMinute(epochMs: Long, zone: TimeZone = TimeZone.getDefault()): Long {
 /** A coordinator mark as a wall-clock minute in [zone], the phone's own; null when it does not parse. */
 internal fun markMinute(iso: String?, zone: TimeZone = TimeZone.getDefault()): Long? = epochMsOf(iso)?.let { wallMinute(it, zone) }
 
-/** Local "HH:mm" of an epoch-milliseconds instant, for "Actualizado 21:40". */
-fun clockOfInstant(epochMs: Long): String =
-    Calendar.getInstance().apply { timeInMillis = epochMs }.let { "%02d:%02d".format(it.get(Calendar.HOUR_OF_DAY), it.get(Calendar.MINUTE)) }
-
 /** "En 45 min", "En 2 h", "En 2 h 10 min"; null past 12 hours, where the date says more. */
 fun untilLabel(now: Long, at: Long): String? {
     val left = at - now
