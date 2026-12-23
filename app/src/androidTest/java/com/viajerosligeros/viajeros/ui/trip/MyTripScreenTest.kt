@@ -35,6 +35,7 @@ class MyTripScreenTest {
         composeTestRule.onNodeWithText("Hola, Ana López").assertExists()
         composeTestRule.onNodeWithText("Representante de tu grupo").assertExists()
         composeTestRule.onNodeWithText("Plaza Principal, Colima").assertExists()
+        composeTestRule.onNodeWithText("Cómo llegar").assertExists()
         composeTestRule.onNodeWithText("Irizar i8").assertExists()
     }
 

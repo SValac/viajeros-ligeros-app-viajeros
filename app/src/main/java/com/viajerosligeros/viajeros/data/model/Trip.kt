@@ -67,6 +67,8 @@ data class TripTraveler(
     val lastName: String = "",
     val seat: Int? = null,
     val boardingPoint: String? = null,
+    /** Null until the agency sets it; absent in trips saved before the CRM sent it. */
+    val boardingPointLocation: MapLocation? = null,
     val isRepresentative: Boolean = false,
 ) {
     val fullName: String get() = "$firstName $lastName".trim()
@@ -77,7 +79,7 @@ data class TripBus(val id: String, val model: String? = null, val brand: String?
     val title: String get() = listOfNotNull(brand, model).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Autobús" }
 }
 
-/** Map point of an activity, as the CRM stores it in `map_location`. */
+/** Map point of an activity or of the boarding point, as the CRM stores it. */
 @Serializable
 data class MapLocation(val lat: Double, val lng: Double, val placeId: String? = null, val address: String? = null) {
     /** Google Maps search URL; with a place id Maps opens the exact place instead of a bare coordinate. */

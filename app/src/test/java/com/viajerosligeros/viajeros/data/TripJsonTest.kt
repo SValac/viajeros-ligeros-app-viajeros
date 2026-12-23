@@ -57,6 +57,19 @@ class TripJsonTest {
     }
 
     @Test
+    fun readsTheBoardingPointLocationWhenTheCrmSendsIt() {
+        fun location(field: String) = tripJson.decodeFromString<RedeemResponse>(
+            """{"success":true,"travel":{"id":"t","label":"Morelia"},"traveler":{"id":"p","firstName":"Ana","boardingPoint":"Colima"$field}}""",
+        ).toTrip().traveler.boardingPointLocation
+
+        val point = location(""","boardingPointLocation":{"lat":19.7,"lng":-103.46,"placeId":"x","city":"Ciudad Guzmán"}""")
+        assertEquals("https://www.google.com/maps/search/?api=1&query=19.7,-103.46&query_place_id=x", point?.mapsUrl)
+        assertNull(location(""","boardingPointLocation":{"lat":19.7,"lng":-103.46}""")?.placeId)
+        assertNull(location(""","boardingPointLocation":null"""))
+        assertNull(location(""))
+    }
+
+    @Test
     fun refusedAnswerThrowsItsCode() {
         val e = assertThrows(TripAccessException::class.java) {
             tripJson.decodeFromString<RedeemResponse>("""{"success":false,"error":"code_expired"}""").toTrip()

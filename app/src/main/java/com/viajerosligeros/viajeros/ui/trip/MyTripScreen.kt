@@ -78,6 +78,7 @@ import com.viajerosligeros.viajeros.ui.announcements.urgentColors
 import com.viajerosligeros.viajeros.ui.components.ActivityTag
 import com.viajerosligeros.viajeros.ui.components.LightStatusBarIcons
 import com.viajerosligeros.viajeros.ui.components.LucideIcons
+import com.viajerosligeros.viajeros.ui.components.MapsButton
 import com.viajerosligeros.viajeros.ui.components.TravelCover
 import com.viajerosligeros.viajeros.ui.components.clockLabel
 import com.viajerosligeros.viajeros.ui.components.clockOfInstant
@@ -313,6 +314,7 @@ private fun YourPlace(trip: Trip) {
                     Column {
                         Text("Subes en", style = MaterialTheme.typography.bodySmall, color = muted)
                         Text(it, style = MaterialTheme.typography.titleSmall)
+                        traveler.boardingPointLocation?.let { point -> MapsButton(point, Modifier.offset(x = (-12).dp)) }
                     }
                 }
                 trip.bus?.let { bus ->

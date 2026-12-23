@@ -23,7 +23,10 @@ val sampleTrip = Trip(
         status = "published",
         timeZone = "America/Mexico_City",
     ),
-    traveler = TripTraveler("p1", "Ana", "López", seat = 14, boardingPoint = "Plaza Principal, Colima", isRepresentative = true),
+    traveler = TripTraveler(
+        "p1", "Ana", "López", seat = 14, boardingPoint = "Plaza Principal, Colima",
+        boardingPointLocation = MapLocation(19.2433, -103.7284), isRepresentative = true,
+    ),
     bus = TripBus("b1", model = "i8", brand = "Irizar", seatCount = 45),
     activities = listOf(
         TripActivity(

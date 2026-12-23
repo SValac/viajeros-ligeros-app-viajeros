@@ -1,8 +1,5 @@
 package com.viajerosligeros.viajeros.ui.itinerary
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,7 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,12 +33,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import com.viajerosligeros.viajeros.data.TripSync
-import com.viajerosligeros.viajeros.data.model.MapLocation
 import com.viajerosligeros.viajeros.data.model.Trip
 import com.viajerosligeros.viajeros.data.model.TripActivity
 import com.viajerosligeros.viajeros.data.sampleTrip
@@ -50,6 +43,7 @@ import com.viajerosligeros.viajeros.theme.ViajerosLigerosTheme
 import com.viajerosligeros.viajeros.ui.components.ActivityTag
 import com.viajerosligeros.viajeros.ui.components.BackTopBar
 import com.viajerosligeros.viajeros.ui.components.LucideIcons
+import com.viajerosligeros.viajeros.ui.components.MapsButton
 import com.viajerosligeros.viajeros.ui.components.clockLabel
 import com.viajerosligeros.viajeros.ui.components.clockOfInstant
 import com.viajerosligeros.viajeros.ui.components.dayOf
@@ -206,27 +200,6 @@ private fun ActivityRow(a: TripActivity, moment: ActivityMoment?, startedAt: Lon
                 a.mapLocation?.let { MapsButton(it, Modifier.offset(x = (-12).dp)) }
             }
         }
-    }
-}
-
-private const val GOOGLE_MAPS = "com.google.android.apps.maps"
-
-/** Opens the point straight in Google Maps; without it installed, the same link opens in the browser. */
-private fun openInGoogleMaps(context: Context, location: MapLocation) {
-    val view = Intent(Intent.ACTION_VIEW, location.mapsUrl.toUri())
-    try {
-        context.startActivity(Intent(view).setPackage(GOOGLE_MAPS))
-    } catch (_: ActivityNotFoundException) {
-        context.startActivity(view)
-    }
-}
-
-@Composable
-private fun MapsButton(location: MapLocation, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    TextButton({ openInGoogleMaps(context, location) }, modifier) {
-        Icon(LucideIcons.MapPin, null, Modifier.padding(end = 6.dp).size(20.dp))
-        Text("Cómo llegar")
     }
 }
 
