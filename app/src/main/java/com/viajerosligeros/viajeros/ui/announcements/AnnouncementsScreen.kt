@@ -50,7 +50,6 @@ import com.viajerosligeros.viajeros.data.sampleTrip
 import com.viajerosligeros.viajeros.theme.ViajerosLigerosTheme
 import com.viajerosligeros.viajeros.ui.components.BackTopBar
 import com.viajerosligeros.viajeros.ui.components.LucideIcons
-import com.viajerosligeros.viajeros.ui.components.clockOfInstant
 import com.viajerosligeros.viajeros.ui.components.epochMsOf
 import com.viajerosligeros.viajeros.ui.components.rememberNowMinute
 import java.util.TimeZone
@@ -75,8 +74,7 @@ fun AnnouncementsScreen(
     val seenAtOpen by rememberSaveable { mutableStateOf(seenAt) }
     LaunchedEffect(trip.announcements) { onSeen() }
     val zone = remember(trip.travel.timeZone) { tripZone(trip.travel) }
-    val subtitle = sync.updatedAt?.let { "Actualizado ${clockOfInstant(it)}" }
-    Scaffold(topBar = { BackTopBar("Avisos", onBack, subtitle = subtitle) }) { padding ->
+    Scaffold(topBar = { BackTopBar("Avisos", onBack) }) { padding ->
         Column(Modifier.padding(padding)) {
             if (!isOnline) OfflineBanner(sync.updatedAt, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
             PullToRefreshBox(isRefreshing, onRefresh, Modifier.weight(1f).fillMaxSize()) {

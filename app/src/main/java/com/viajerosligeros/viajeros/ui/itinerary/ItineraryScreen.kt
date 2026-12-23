@@ -45,7 +45,6 @@ import com.viajerosligeros.viajeros.ui.components.BackTopBar
 import com.viajerosligeros.viajeros.ui.components.LucideIcons
 import com.viajerosligeros.viajeros.ui.components.MapsButton
 import com.viajerosligeros.viajeros.ui.components.clockLabel
-import com.viajerosligeros.viajeros.ui.components.clockOfInstant
 import com.viajerosligeros.viajeros.ui.components.dayOf
 import com.viajerosligeros.viajeros.ui.components.initialDay
 import com.viajerosligeros.viajeros.ui.components.itineraryNow
@@ -74,8 +73,7 @@ fun ItineraryScreen(
     val days = trip.activities.map { it.day }.distinct().sorted()
     val focusDay = trip.activities.firstOrNull { it.id == focusActivityId }?.day
     var selectedDay by rememberSaveable { mutableIntStateOf(focusDay ?: initialDay(days, start, today)) }
-    val subtitle = listOfNotNull(trip.travel.label, sync.updatedAt?.let { "actualizado ${clockOfInstant(it)}" }).joinToString(" · ")
-    Scaffold(topBar = { BackTopBar("Itinerario", onBack, subtitle = subtitle) }) { padding ->
+    Scaffold(topBar = { BackTopBar("Itinerario", onBack, subtitle = trip.travel.label) }) { padding ->
         Column(Modifier.padding(padding)) {
             if (!isOnline) OfflineBanner(sync.updatedAt, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
             PullToRefreshBox(isRefreshing, onRefresh, Modifier.weight(1f)) {
