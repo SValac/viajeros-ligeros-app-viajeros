@@ -56,11 +56,11 @@ class AccessViewModelTest {
 
     @Test
     fun refusedCodeShowsTheCrmReason() {
-        remote.error = TripAccessException("phone_not_registered")
+        remote.error = TripAccessException("invalid_code")
         vm.onPhoneChange("3125550184")
         vm.onCodeChange("MX4K7Q")
         vm.submit()
-        assertEquals("Este teléfono no está registrado en ese viaje. Revisa el número o pregunta a tu agencia.", vm.uiState.value.error)
+        assertEquals("El teléfono o el código no son correctos.", vm.uiState.value.error)
         vm.onPhoneChange("3125550148")
         assertNull(vm.uiState.value.error)
     }

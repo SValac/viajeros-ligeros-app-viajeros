@@ -148,7 +148,7 @@ private fun AccessPreview() {
 private fun AccessErrorPreview() {
     ViajerosLigerosTheme {
         AccessContent(
-            AccessUiState(phone = "3125550184", code = "MX4K7Q", error = "Este teléfono no está registrado en ese viaje. Revisa el número o pregunta a tu agencia."),
+            AccessUiState(phone = "3125550184", code = "MX4K7Q", error = "El teléfono o el código no son correctos."),
             {}, {}, {},
         )
     }

@@ -8,7 +8,7 @@ There are no test tags: find elements by their Spanish text with `screen.sh`.
 
 | Screen (key) | How to reach it | What to look at |
 | --- | --- | --- |
-| Acceso (`Access`) | App start with no saved trip | "Hola, viajero", Teléfono (10 digits), Código del viaje, "Ver mi viaje". Errors under the fields (e.g. phone not registered in that trip). |
+| Acceso (`Access`) | App start with no saved trip | "Hola, viajero", Teléfono (10 digits), Código del viaje, "Ver mi viaje". Errors under the fields (e.g. wrong phone or code: "El teléfono o el código no son correctos."). |
 | Mi viaje (`MyTrip`) | After redeeming a code; app start with a saved trip | Status ("Próximo viaje", "En curso", "Día N de M", "Terminado"), Salida/Regreso/Destino, traveler card ("Hola, …", ASIENTO, "Subes en", Autobús), "Ahora"/"Sigue" card, "Sobre el viaje" (Leer más/menos), Avisos row (latest title, count of new ones), urgent banner (unseen urgent notice of the last 2 h), tiles Itinerario, Qué incluye, Galería. "Actualizado HH:mm · desliza hacia abajo para actualizar" (pull to refresh). |
 | Itinerario (`Itinerary`) | Mi viaje > Itinerario | Day chips "Hoy"/"Día N", "Ahora"/"Sigue"/"Terminó HH:mm", "Sin hora", "Cómo llegar" (opens Maps: come back with BACK). |
 | Avisos (`Announcements`) | Mi viaje > Avisos, the urgent banner, or tapping a notice notification | Newest first; "Urgente" + red border, kind label, blue dot "Nuevo", time in the trip zone ("Ayer HH:mm"), author or "Viajeros Ligeros", "editado HH:mm", "<actividad> · ver en el itinerario" (opens Itinerario on that activity, key `ItineraryAt`). Empty: "Todavía no hay avisos". Opening it marks all as seen. |

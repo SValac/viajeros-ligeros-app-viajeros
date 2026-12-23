@@ -19,9 +19,8 @@ fun Throwable.isNetworkError(): Boolean = generateSequence(this) { it.cause }.an
 /** Errors of `redeem_travel_access`, worded as in the Design artifact ("Acceso · error"). */
 private val ACCESS_ERRORS = mapOf(
     "invalid_phone" to "El teléfono debe tener 10 dígitos.",
-    "invalid_code" to "El código no es correcto.",
+    "invalid_code" to "El teléfono o el código no son correctos.",
     "too_many_attempts" to "Demasiados intentos, espera 15 minutos.",
-    "phone_not_registered" to "Este teléfono no está registrado en ese viaje. Revisa el número o pregunta a tu agencia.",
     "code_revoked" to "Ese código ya no sirve, pide el nuevo.",
     "code_expired" to "El código venció: el viaje terminó.",
     "travel_not_eligible" to "El viaje aún no está disponible.",
