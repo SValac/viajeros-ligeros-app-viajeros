@@ -34,7 +34,7 @@ class AccessContentTest {
 
     @Test
     fun error_isShown() {
-        setContent(AccessUiState(phone = "3125550148", code = "MX4K7Q", error = "El código no es correcto."))
-        composeTestRule.onNodeWithText("El código no es correcto.").assertExists()
+        setContent(AccessUiState(phone = "3125550148", code = "MX4K7Q", error = "El teléfono o el código no son correctos."))
+        composeTestRule.onNodeWithText("El teléfono o el código no son correctos.").assertExists()
     }
 }
