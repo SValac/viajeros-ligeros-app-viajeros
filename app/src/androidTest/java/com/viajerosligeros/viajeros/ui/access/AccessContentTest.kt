@@ -33,6 +33,12 @@ class AccessContentTest {
     }
 
     @Test
+    fun privacyNotice_isOffered() {
+        setContent(AccessUiState())
+        composeTestRule.onNodeWithText("Aviso de privacidad").assertExists()
+    }
+
+    @Test
     fun error_isShown() {
         setContent(AccessUiState(phone = "3125550148", code = "MX4K7Q", error = "El teléfono o el código no son correctos."))
         composeTestRule.onNodeWithText("El teléfono o el código no son correctos.").assertExists()

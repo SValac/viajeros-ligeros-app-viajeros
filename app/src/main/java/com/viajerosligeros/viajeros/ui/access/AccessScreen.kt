@@ -21,11 +21,13 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -44,6 +46,8 @@ import com.viajerosligeros.viajeros.ui.components.ErrorNote
 import com.viajerosligeros.viajeros.ui.components.LightStatusBarIcons
 import com.viajerosligeros.viajeros.ui.components.OfflineNote
 
+private const val PRIVACY_URL = "https://viajeros-ligeros.app/privacidad"
+
 @Composable
 fun AccessScreen(viewModel: AccessViewModel, isOnline: Boolean, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -61,6 +65,7 @@ internal fun AccessContent(
 ) {
     // Only the CRM can check the code: without signal the button waits for it.
     val canSubmit = state.canSubmit && isOnline
+    val uriHandler = LocalUriHandler.current
     LightStatusBarIcons()
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).verticalScroll(rememberScrollState())) {
         // Navy header with the agency's feather, as in the coordinator app's login.
@@ -126,13 +131,17 @@ internal fun AccessContent(
             Button(onClick = onSubmit, enabled = canSubmit, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                 if (state.isLoading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Ver mi viaje")
             }
-            Text(
-                "¿No tienes el código? Pídeselo a tu agencia o a tu coordinador.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "¿No tienes el código? Pídeselo a tu agencia o a tu coordinador.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                // Google Play asks for the privacy policy inside the app; without a browser the tap does nothing.
+                TextButton({ runCatching { uriHandler.openUri(PRIVACY_URL) } }) { Text("Aviso de privacidad") }
+            }
         }
     }
 }
