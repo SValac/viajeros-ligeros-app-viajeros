@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -47,6 +48,7 @@ import com.viajerosligeros.viajeros.ui.components.LightStatusBarIcons
 import com.viajerosligeros.viajeros.ui.components.OfflineNote
 
 private const val PRIVACY_URL = "https://viajeros-ligeros.app/privacidad"
+private const val TERMS_URL = "https://viajeros-ligeros.app/terminos"
 
 @Composable
 fun AccessScreen(viewModel: AccessViewModel, isOnline: Boolean, modifier: Modifier = Modifier) {
@@ -140,7 +142,11 @@ internal fun AccessContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 // Google Play asks for the privacy policy inside the app; without a browser the tap does nothing.
-                TextButton({ runCatching { uriHandler.openUri(PRIVACY_URL) } }) { Text("Aviso de privacidad") }
+                // Side by side; with a large font the second link wraps instead of being cut.
+                FlowRow(horizontalArrangement = Arrangement.Center) {
+                    TextButton({ runCatching { uriHandler.openUri(PRIVACY_URL) } }) { Text("Aviso de privacidad") }
+                    TextButton({ runCatching { uriHandler.openUri(TERMS_URL) } }) { Text("Términos de servicio") }
+                }
             }
         }
     }
