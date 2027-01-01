@@ -1,11 +1,15 @@
 package com.viajerosligeros.viajeros.ui.access
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -33,9 +37,17 @@ class AccessContentTest {
     }
 
     @Test
-    fun privacyNotice_isOffered() {
-        setContent(AccessUiState())
-        composeTestRule.onNodeWithText("Aviso de privacidad").assertExists()
+    fun legalLinks_openTheirPages() {
+        val opened = mutableListOf<String>()
+        val uriHandler = object : UriHandler {
+            override fun openUri(uri: String) { opened += uri }
+        }
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalUriHandler provides uriHandler) { AccessContent(AccessUiState(), {}, {}, {}) }
+        }
+        composeTestRule.onNodeWithText("Aviso de privacidad").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Términos de servicio").performScrollTo().performClick()
+        assertEquals(listOf("https://viajeros-ligeros.app/privacidad", "https://viajeros-ligeros.app/terminos"), opened)
     }
 
     @Test
